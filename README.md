@@ -22,7 +22,7 @@ Syntactics is a monadic bottom-up parser combinator library.
 - Permits [left recursion](https://en.wikipedia.org/wiki/Left_recursion), allowing straightforward implementation of parsers.
 - Facilitates modular and piecewise construction of [recursive ascent parsers](https://en.wikipedia.org/wiki/Recursive_ascent_parser).
 - Enables parsing non-deterministic and ambiguous [context-free languages](https://en.wikipedia.org/wiki/Context-free_language).
-- Allows parsing all context-free languages using the applicative interface.
+- Allows parsing all context-free languages using the applicative interface. The grammar must not be cyclic, i.e. a nonterminal must not derive only itself.
 - Allows parsing [context-sensitive languages](https://en.wikipedia.org/wiki/Context-sensitive_language) using the monadic interface.
 - Provides stack-safe composition and recursion using hand-optimized code.
 - Produces partial parser results and supports parsing streams [incrementally](https://en.wikipedia.org/wiki/Online_algorithm).
@@ -264,9 +264,69 @@ const { expression } = fix({
 </details>
 
 <details>
+<summary><strong>Function <code>parse</code></strong></summary>
+
+<br/>Parses all the tokens. It never ignores trailing tokens. If parsing fails then it says where and why.
+
+**Type Declaration**
+
+```typescript
+type ParseOutcome<E, R> =
+  | { success: true; values: [R, ...R[]] }
+  | {
+      success: false;
+      reason: "incomplete" | "rejected" | "trailing";
+      index: number;
+      errors: E[];
+    };
+
+const parse: <T, E, R>(
+  parser: Parser<T, E, R>,
+  tokens: Iterable<T>
+) => ParseOutcome<E, R>;
+```
+
+**Use Cases**
+
+```typescript
+parse(text("ab"), "ab"); // { success: true, values: ["ab"] }
+parse(text("ab"), "a"); // { success: false, reason: "incomplete", index: 1, errors: [] }
+parse(text("ab"), "abc"); // { success: false, reason: "trailing", index: 2, errors: [] }
+```
+
+</details>
+
+<details>
+<summary><strong>Function <code>tokenize</code></strong></summary>
+
+<br/>Splits text into tokens. The longest match wins, and then the first rule wins. Text whose value is `null` is skipped. Use `locate` to convert an offset into a line and a column.
+
+**Type Declaration**
+
+```typescript
+const tokenize: <E, A extends unknown[]>(
+  rules: [...Parsers<string, E, A>],
+  input: string
+) => TokenizeOutcome<NonNullable<A[number]>>;
+```
+
+</details>
+
+<details>
+<summary><strong>Combinators</strong></summary>
+
+<br/>These are all defined using the functions above.
+
+- `satisfy`, `text`, `oneOf`, `noneOf`, `matching` accept tokens or characters.
+- `optional`, `many`, `fold`, `separatedBy`, `separatedBy1`, `between` build common shapes.
+- `operators` builds an expression parser from a table of operators, the loosest level first.
+
+</details>
+
+<details>
 <summary><strong>Type <code>ParserResult&lt;E, R&gt;</code></strong></summary>
 
-<br/>Represents the result of a parser. It can either contain zero or more errors of type `T`, or one or more parsed values of type `R`.
+<br/>Represents the result of a parser. It can either contain zero or more errors of type `E`, or one or more parsed values of type `R`.
 
 **Type Declaration**
 
@@ -339,13 +399,16 @@ const parse = <E, R>(
 
   for (const char of input) {
     const { result, continuations } = state;
-    if (continuations === null) return result;
+    if (continuations === null)
+      return result.success ? { success: false, errors: null } : result;
     state = next(continuations, char);
   }
 
   return state.result;
 };
 ```
+
+If there are no more continuations but there's still some input, then the input has trailing tokens. Hence, it must be rejected. The `parse` function does this for you.
 
 </details>
 
@@ -376,12 +439,15 @@ const parse = <E, R>(
 
   for (const char of input) {
     const { result, continuations } = state;
-    if (continuations === null) return result;
+    if (continuations === null)
+      return result.success ? { success: false, errors: null } : result;
     state = next(continuations, char);
   }
 
   return state.result;
 };
 ```
+
+If there are no more continuations but there's still some input, then the input has trailing tokens. Hence, it must be rejected. The `parse` function does this for you.
 
 </details>
