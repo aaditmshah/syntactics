@@ -3,7 +3,9 @@
 > Status: everything here was run on 2026-12-27 (Node 22, 900 MB heap) unless it says otherwise. The fuzzers were throwaway scripts; seeds and counts are given, but the scripts aren't kept.
 > Scope: the engine, drivers, combinators, types, package, README and SECURITY.md.
 
-## Open: a forest can be split by a re-entrant arrow
+## Fixed later: a forest can be split by a re-entrant arrow
+
+> Applied after this review, with a test and an update of the course.
 
 **Thesis.** Parse states are persistent and nothing is shared between steps, so arrows may call the parser again.
 

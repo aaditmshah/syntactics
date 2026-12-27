@@ -45,7 +45,7 @@ _Synthesis:_ noticing is easy. The trouble is what to _return_, when no answer i
 
 ## Found in the engine
 
-`collect` isn't re-entrant. If an arrow continues an older state of the same parse during a step, one forest becomes two. Run: [`pack-reentrancy.mjs`](../probes/pack-reentrancy.mjs). No tree was lost. It is in the [engine notes](../engine-notes.md#pack-a-shared-packed-parse-forest) and in chapter 14. The engine wasn't changed.
+_(Fixed since.)_ `collect` isn't re-entrant. If an arrow continues an older state of the same parse during a step, one forest becomes two. Run: [`pack-reentrancy.mjs`](../probes/pack-reentrancy.mjs). No tree was lost. It is in the [engine notes](../engine-notes.md#pack-a-shared-packed-parse-forest) and in chapter 14. The engine wasn't changed.
 
 ## What held
 

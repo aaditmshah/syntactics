@@ -2,7 +2,7 @@ import type { Expected } from "./combinators";
 import { many, text } from "./combinators";
 import { parse } from "./driver";
 import type { Forest } from "./parsers";
-import { alt, fix, map, pack } from "./parsers";
+import { alt, begin, fix, map, next, pack, pure, read } from "./parsers";
 
 type Tree = "a" | { left: Forest<Tree>; right: Forest<Tree> };
 
@@ -42,7 +42,7 @@ describe("pack", () => {
   ])("should find every tree of %d leaves", (leaves, expected) => {
     expect.assertions(2);
     const outcome = parse(trees, "a".repeat(leaves));
-    // eslint-disable-next-line jest/no-conditional-in-test -- narrows the type
+
     const values = outcome.success ? outcome.values : [];
     expect(values).toHaveLength(1);
     expect(values.map((forest) => countTrees(forest))).toStrictEqual([
@@ -70,6 +70,27 @@ describe("pack", () => {
     expect(parse(pack(many(text("a"))), "aa")).toStrictEqual({
       success: true,
       values: [{ alternatives: [["a", "a"]] }]
+    });
+  });
+
+  it("should not split a forest when an arrow resumes the same state", () => {
+    expect.assertions(1);
+    const resume = (token: string) => {
+      if (continuations === null) throw new Error("nothing to resume");
+      return next(continuations, token);
+    };
+    let calls = 0;
+    const reader = (value: number) =>
+      read<string, string, number>((token) => {
+        calls += 1;
+        // The inner step happens between the two values of the outer step.
+        if (calls === 2) resume(token);
+        return pure(value);
+      });
+    const { continuations } = begin(pack(alt(reader(1), reader(2))));
+    expect(resume("x").result).toStrictEqual({
+      success: true,
+      values: { head: { alternatives: [2, 1] }, tail: null }
     });
   });
 });

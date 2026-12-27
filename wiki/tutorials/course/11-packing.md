@@ -88,52 +88,44 @@ const pack = (parser) => ({ case: "pack", parser });
       case "pack": {
         const { parser } = closure;
         const { continuation, state, morphism } = inputs;
+        const collector = { case: "collect", continuation };
         closure = parser;
-        inputs = {
-          continuation: {
-            case: "collect",
-            continuation,
-            entries: null,
-            forest: null
-          },
-          state,
-          morphism
-        };
+        inputs = { continuation: collector, state, morphism };
         continue;
       }
 ```
 
-`pack(parser)` runs `parser` with a new card, `collect`. It has a place for a folder, which is empty so far.
+`pack(parser)` runs `parser` with a new card, `collect`. The card never changes. It doesn't hold the folder. We will see in a moment who does.
 
 <!-- from: ../../../src/parsers.js -->
 
 ```js
       case "collect": {
-        const collector = closure;
+        const { continuation } = closure;
         const { value, state, morphism } = inputs;
         // All the values of one step are different ways of parsing the same span.
         // Only the first one continues. The others join its forest, which may
         // even contain itself. This is a shared packed parse forest.
-        if (collector.entries === entries) {
-          collector.forest.alternatives.push(value);
+        const known = entries.get(closure);
+        if (known !== undefined) {
+          known.alternatives.push(value);
           closure = morphism;
           inputs = { state };
           continue;
         }
         const forest = { alternatives: [value] };
-        collector.entries = entries;
-        collector.forest = forest;
-        closure = collector.continuation;
+        entries.set(closure, forest);
+        closure = continuation;
         inputs = { value: forest, state, morphism };
         continue;
       }
 ```
 
-Read the second half first. It is the first value of this step. Make a folder, remember it, and remember _in which step_ we made it. For that we use the map `entries` again, as `reduce` did. Every step has a map of its own, so it is as good as a date. Then send the folder to whoever wanted the value.
+Read the second half first. It is the first value of this step. Make a folder, and write it down in the map `entries`, under this card. That is the map in which `fix` writes down its entries. Then send the folder to whoever wanted the value.
 
-Now the first half. We have made a folder in this step already. Put the value in, and stop: `closure = morphism`. This thread ends here. That is where all the time is saved.
+Now the first half. The map knows a folder for this card, so we have made one in this step already. Put the value in, and stop: `closure = morphism`. This thread ends here. That is where all the time is saved.
 
-At the next token there is a new map, so the condition is false, and a new folder is made. Those values have another end.
+At the next token there is a new map. It knows no folder for this card, so a new one is made. Those values have another end.
 
 ## Trace it
 
@@ -393,12 +385,14 @@ In every folder, keep the alternatives whose right side is a single `1`. That is
 
 </details>
 
-**Stretch.** `collector.entries === entries` compares two maps, and never looks into them. What else could be used as the "date" of a step?
+**Stretch.** The first version of this code kept the folder on the card itself, together with the step in which it was made. Then the card changes. The state after a token can be continued twice, and both use the same card. How could that lose a folder?
 
 <details>
 <summary>Solution</summary>
 
-Anything that is new in every call of `apply`, and is compared by identity: an empty object, for instance. A position _number_ would not do. You can continue an old state in two ways, with `b` and with `c`. Both steps have the same number, and the folders must not be mixed.
+An arrow is your code, and may do anything. Suppose that we are in the middle of a step, and the folder is on the card. An arrow now continues the _same old state_ again. The inner step writes its own folder on the card. When we come back to the outer step, its folder is gone, and the next value starts a second one. You get two forests where there should be one.
+
+The map has no such problem, because every step has a map of its own. We made this mistake. Two reviewers found it independently, and [`pack.test.ts`](../../../src/pack.test.ts) now has a test for it.
 
 </details>
 

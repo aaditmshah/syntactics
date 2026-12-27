@@ -121,8 +121,8 @@ Where do the desks live? In one map, which is made at the start of every step:
 const apply = (application) => {
   let { closure, inputs } = application;
 
-  // The nonterminals entered during this step, i.e. at this input position. This
-  // is the closure of an LR item set. It's local to the step. Hence, parse states
+  // The nonterminals entered, and the forests made, during this step, i.e. at this
+  // input position. The former are the closure of an LR item set. It's local to the step. Hence, parse states
   // are persistent, and an exception thrown by an arrow can't corrupt them.
   const entries = new Map();
 
