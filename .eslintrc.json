@@ -65,6 +65,15 @@
     {
       "files": ["*.test.js", "*.test.ts"],
       "extends": ["ivory/jest"]
+    },
+    {
+      "files": ["grammars.test.ts"],
+      "rules": {
+        "@typescript-eslint/consistent-type-assertions": "off",
+        "@typescript-eslint/no-non-null-assertion": "off",
+        "@typescript-eslint/no-use-before-define": "off",
+        "jest/no-conditional-in-test": "off"
+      }
     }
   ]
 }
