@@ -152,20 +152,18 @@ Within a step, no token is read. Without recursion, a grammar is a finite tree o
 
 [Chapter 11](11-packing.md#the-price) showed the price of `pack`. A function that looks into a forest too early gets a wrong answer, without a warning. Can it be made safe? Perhaps by giving out a forest only when its step is over. But others at the same position may need it _before_ the step can end. Think about it. It is a good problem.
 
-There is a smaller crack. `pack` keeps the folder of the current step _in its card_, and old states share their cards. If one of your functions goes on from an old state of the same parse, in the middle of a step, one folder can become two. No tree is lost, but there are two results where there should be one. ([Engine notes](../../research/engine-notes.md#pack-a-shared-packed-parse-forest))
-
 ## Four: messages are only as good as the labels
 
 `expected a digit or "*" or "/" or "+" or "-"` is correct. It isn't yet _helpful_. A person would say "expected an operator". Labels belong to tokens here, and not to nonterminals. And after an error the parse is over. `parseTolerantly` skips tokens until something fits, which is a beginning.
 
 ## What is new here, and what is not
 
-You have rebuilt a clever machine, and it would be easy to tell you that it is the first of its kind. It isn't that simple. This is what we found when we looked. We could read mostly summaries, and not the full papers, so take it as the state of a search. [Prior art](../../research/prior-art.md) has the details.
+You have rebuilt a clever machine, and it would be easy to tell you that it is the first of its kind. It isn't that simple. This is what we found when we looked. Apart from the two papers of 2004 and 2005, we could read only summaries, so take it as the state of a search. [Prior art](../../research/prior-art.md) has the details.
 
 | The idea                                               | Who had it before                                     |
 | ------------------------------------------------------ | ----------------------------------------------------- |
 | Return all the results in a list                       | Wadler, 1985                                          |
-| All alternatives side by side, one token at a time     | Claessen, 2004                                        |
+| All alternatives side by side, with `bind` and cards   | Claessen, 2004                                        |
 | Two continuations                                      | Kiselyov and others, 2005, as one way to write LogicT |
 | A list of continuations for each nonterminal           | Johnson, 1995                                         |
 | Records instead of functions                           | Reynolds, 1972                                        |
