@@ -82,7 +82,7 @@ E → E + • T
 
 We have an `E` and a `+`, and need a `T` next. A rule with such a dot is called an [item](../../reference/glossary.md#item).
 
-And here is the point: **each arrow inside `map` _is_ an item.** `map(f, E, plus, T)` makes three arrows, one after the other. The second one runs when the `+` is there, and it is the one that knows what to do next.
+And here is the point: **each arrow inside `map` _is_ an item.** `map(f, E, plus, T)` makes three arrows, one after the other. The second one waits for the `+`. So while it waits, it stands for `E → E • + T`. When it runs, it makes the parser for `T`, and the third one waits: `E → E + • T`.
 
 ## Build it
 
@@ -229,7 +229,7 @@ It would be nice to stop here and say "we built an LR parser". It isn't quite tr
 
 1. **No table.** An LR parser works out all its states before it sees any input, and stores them in a table. Our states are made on the way, and thrown away. With `bind` there could be no table: the rest of the grammar depends on values.
 2. **No decisions.** An LR parser follows _one_ thread. If it doesn't know whether to shift or to reduce, that is a _conflict_, and the grammar is refused, or it peeks at the next token, which is called [lookahead](../../reference/glossary.md#lookahead). We follow all the threads, and let the next token decide.
-3. **No merging.** Two threads that arrive at the same item from different sides stay two threads. A textbook set would hold the item once.
+3. **No merging.** Two threads that arrive at the same item from different sides stay two threads. A textbook set would hold the item once. And a card also holds the values found so far, which an item doesn't.
 
 Following all the threads is what the _generalised_ methods do: GLR, GLL, and Earley's algorithm. Those are our nearest relatives.
 

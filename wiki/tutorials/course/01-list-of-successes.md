@@ -97,7 +97,7 @@ This idea is old. Philip Wadler's 1985 paper on it is called "How to Replace Fai
 
 ## Build it
 
-Work in the `code` folder, in a file of your own called `my-01.mjs`. The finished version is [`01-list-of-successes.mjs`](code/01-list-of-successes.mjs). There are five functions, and everything else in this course is a new version of the same five.
+Work in the `code` folder, in a file of your own called `my-01.mjs`. The finished version is [`01-list-of-successes.mjs`](code/01-list-of-successes.mjs). There are five functions. Later chapters bring new versions of the same five, and add only `fix` and `pack`.
 
 **`pure`** succeeds without reading anything. There is one way to do that: here is the value, and the rest is all of the input.
 
@@ -230,7 +230,7 @@ We will keep one table through the whole course, and add a column when the machi
 | Way | Value so far | Rest | What is next | Outcome        |
 | --- | ------------ | ---- | ------------ | -------------- |
 | 1   | `a`          | `bc` | read `c`     | sees `b`: out  |
-| 2   | `ab`         | `c`  | read `c`     | `abc`, rest `` |
+| 2   | `ab`         | `c`  | read `c`     | `abc`, no rest |
 
 **Your turn.** Let `p` be `a` or `aa`. The parser `map(join, p, p)` reads two of them in a row. Make the table for the input `aaa`, with one row for every way of getting through _both_ parsers.
 

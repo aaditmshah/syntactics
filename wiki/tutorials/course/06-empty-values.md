@@ -174,8 +174,8 @@ after b   results ["bb"], reads waiting 1
 | `begin` comes to `s` with C0                                            | C0           |              |              |               |
 | Rule 1 waits for `c`                                                    | C0           |              |              | `c`           |
 | Rule 2 comes to `n` with C1: "then an `s`, then `b`, then it is an `s`" | C0           | C1           |              | `c`           |
-| `n`, rule 1: nothing is found, which is a value. On the shelf           | C0           | C1           | nothing      | `c`           |
-| `n`, rule 2: waits for `x`                                              | C0           | C1           | nothing      | `c`, `x`      |
+| `n`, rule 1: `ε` matches. We write its value as `-`. On the shelf       | C0           | C1           | `-`          | `c`           |
+| `n`, rule 2: waits for `x`                                              | C0           | C1           | `-`          | `c`, `x`      |
 | `n` is explored: its shelf is given to C1                               | C0           | C1           |              | `c`, `x`      |
 | C1 goes on: it needs an `s`. The desk is busy, so it signs with C2      | C0, C2       | C1           |              | `c`, `x`      |
 
@@ -250,12 +250,12 @@ It starts with the empty array, and adds one item at a time, from left to right.
 
 </details>
 
-**Stretch.** Can a value that is found _after_ a token was read ever come too early?
+**Stretch.** A search starts at one position. Can a value that it finds at a _later_ position still come too early?
 
 <details>
 <summary>Solution</summary>
 
-No. A token is called out only when the tray has been everywhere, so every exploration is over, and every sheet is final. That is why `done` never has to be set back to `false`.
+No. A token is called out only when the tray has been everywhere, so every exploration is over, and every sheet is final. That is why `done` never has to be set back to `false`. (A search that _starts_ at the later position has a shelf of its own, and may need it.)
 
 </details>
 
@@ -274,7 +274,7 @@ Everything that is changed is changed _before_ the step ends. When the driver ge
 
 ## Where this is still wrong
 
-There is a crack in this design, and we would rather show it than hide it. When the early values are given out, the desk has already been cleared. What if a consumer, on receiving an early value, comes to the _same desk_ again, at the same position? It is free, so a second search starts. With the grammar `A → ε | A A x` that goes on for ever. The library had this flaw until version 1.0.1. You will find the cause in [chapter 10](10-shared-entries.md), and remove it.
+There is a crack in this design, and we would rather show it than hide it. When the early values are given out, the desk has already been cleared. What if a consumer, on receiving an early value, comes to the _same desk_ again, at the same position? It is free, so a second search starts. With the grammar `A → ε | A A x` that goes on for ever. The library had this flaw up to version 1.0.1, and in it. You will find the cause in [chapter 10](10-shared-entries.md), and remove it.
 
 ## Explain it
 

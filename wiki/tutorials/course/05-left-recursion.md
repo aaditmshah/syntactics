@@ -160,7 +160,7 @@ Then the tokens come:
 | 4        | `,`   | as at position 2                                  | none        | `1`           |
 | 5        | `1`   | `((1,1),1)` is a list. C0 and C1 again            | `((1,1),1)` | `,`           |
 
-Find the row where the loop _turns_. There is no loop in the grammar, and none in our code. The value of rule 2 goes to the sheet, and C1, which belongs to rule 2, is on that sheet. So the search feeds itself, one round for every `,1`.
+Find the row where the loop _turns_. We never wrote a loop that goes round once for every `,1`. The value of rule 2 goes to the sheet, and C1, which belongs to rule 2, is on that sheet. So the search feeds itself, one round for every `,1`.
 
 The desk was visited twice in the whole parse, both times at position 0.
 
