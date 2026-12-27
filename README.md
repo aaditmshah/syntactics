@@ -22,17 +22,17 @@ Syntactics is a monadic bottom-up parser combinator library.
 - Permits [left recursion](https://en.wikipedia.org/wiki/Left_recursion), allowing straightforward implementation of parsers.
 - Facilitates modular and piecewise construction of [recursive ascent parsers](https://en.wikipedia.org/wiki/Recursive_ascent_parser).
 - Enables parsing non-deterministic and ambiguous [context-free languages](https://en.wikipedia.org/wiki/Context-free_language).
-- Allows parsing all context-free languages using the applicative interface. The grammar must not be cyclic, i.e. a nonterminal must not derive only itself.
+- Allows parsing all context-free languages using the applicative interface. Cyclic grammars, in which a nonterminal can derive itself, require `pack`.
+- Packs the results of ambiguous grammars into a forest, so that parsing them takes polynomial time.
 - Allows parsing [context-sensitive languages](https://en.wikipedia.org/wiki/Context-sensitive_language) using the monadic interface.
 - Provides stack-safe composition and recursion using hand-optimized code.
 - Produces partial parser results and supports parsing streams [incrementally](https://en.wikipedia.org/wiki/Online_algorithm).
 - Takes the types of the token, the error, and the output values as [parameters](https://en.wikipedia.org/wiki/Parametric_polymorphism).
+- Tolerates errors by skipping tokens, and parses again after an edit without starting over.
 
 ## Planned Features
 
-- Exports algorithms for parsing JavaScript strings and UTF-8 byte sequences.
-- Exposes a rich set of parser combinators for quickly prototyping languages.
-- Allows specifying error recovery strategies to create error-tolerant parsers.
+See the [roadmap](./wiki/project/roadmap.md).
 
 ## Examples
 
@@ -164,6 +164,41 @@ const eitherExpressionOrDeclaration = alt(expression, declaration);
 </details>
 
 <details>
+<summary><strong>Function <code>pack</code></strong></summary>
+
+<br/>Collects every way of parsing the same tokens into a single value. Without `pack`, an ambiguous parser returns every result separately, and there can be exponentially many of them.
+
+**Type Declaration**
+
+```typescript
+interface Forest<A> {
+  alternatives: A[];
+}
+
+const pack: <T, E, A>(parser: Parser<T, E, A>) => Parser<T, E, Forest<A>>;
+```
+
+**Use Cases**
+
+Wrap the body of every ambiguous nonterminal. There are 680,425,371,729,975,800,390 ways to parse 40 tokens using this grammar, but it returns a single forest.
+
+```typescript
+const { trees } = fix({
+  trees: ({ trees }) =>
+    pack(
+      alt(
+        text("a"),
+        map((left, right) => ({ left, right }), trees, trees)
+      )
+    )
+});
+```
+
+The alternatives are added while parsing. Hence, don't look inside a forest before parsing ends. In particular, don't look inside it in `map` or `bind`. The forest of a cyclic grammar contains itself.
+
+</details>
+
+<details>
 <summary><strong>Function <code>fail</code></strong></summary>
 
 <br/>Returns a parser which always fails. The parser returns the given error. It doesn't consume any input tokens.
@@ -196,8 +231,13 @@ const digit = read((character) =>
 **Type Declaration**
 
 ```typescript
-const read: <T, E, A>(arrow: (token: T) => Parser<T, E, A>) => Parser<T, E, A>;
+const read: <T, E, A>(
+  arrow: (token: T) => Parser<T, E, A>,
+  label?: string | null
+) => Parser<T, E, A>;
 ```
+
+The optional label describes the expected token. The `expectations` function returns the labels of a list of continuations, i.e. what can come next. Use it for error messages and for completion in editors.
 
 **Use Cases**
 
@@ -278,6 +318,7 @@ type ParseOutcome<E, R> =
       reason: "incomplete" | "rejected" | "trailing";
       index: number;
       errors: E[];
+      expected: string[];
     };
 
 const parse: <T, E, R>(
@@ -290,8 +331,8 @@ const parse: <T, E, R>(
 
 ```typescript
 parse(text("ab"), "ab"); // { success: true, values: ["ab"] }
-parse(text("ab"), "a"); // { success: false, reason: "incomplete", index: 1, errors: [] }
-parse(text("ab"), "abc"); // { success: false, reason: "trailing", index: 2, errors: [] }
+parse(text("ab"), "a"); // { success: false, reason: "incomplete", index: 1, errors: [], expected: ['"ab"'] }
+parse(text("ab"), "abc"); // { success: false, reason: "trailing", index: 2, errors: [], expected: [] }
 ```
 
 </details>
@@ -309,6 +350,37 @@ const tokenize: <A extends unknown[]>(
   input: string
 ) => TokenizeOutcome<NonNullable<A[number]>>;
 ```
+
+</details>
+
+<details>
+<summary><strong>Function <code>parseTolerantly</code></strong></summary>
+
+<br/>Parses the tokens, skipping every token which can't continue any parse. It returns the outcome, along with the reason for every skipped token. The optional `limit` is the maximum number of tokens to skip.
+
+```typescript
+const { outcome, skipped } = parseTolerantly(list, "[1,,2]");
+```
+
+</details>
+
+<details>
+<summary><strong>Function <code>createSession</code></strong></summary>
+
+<br/>Parses a sequence of tokens which changes over time. Only the tokens after the last checkpoint before the edit are parsed again.
+
+```typescript
+const session = createSession(list);
+session.edit(0, 0, "[1,2]"); // parse the whole document
+session.edit(3, 1, "7"); // replace one token at index 3
+```
+
+</details>
+
+<details>
+<summary><strong>Parser <code>utf8Character</code></strong></summary>
+
+<br/>Parses the UTF-8 bytes of one character. It rejects overlong sequences and surrogates. For JavaScript strings, `parse` already gives whole code points because strings are iterated by code point.
 
 </details>
 

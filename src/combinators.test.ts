@@ -12,7 +12,7 @@ import {
 } from "./combinators";
 import { locate, parse, tokenize } from "./driver";
 import type { Parser } from "./parsers";
-import { alt, map } from "./parsers";
+import { alt, map, read } from "./parsers";
 
 const digit = matching(/\d/gu, "digit");
 
@@ -53,7 +53,8 @@ describe("parse", () => {
       success: false,
       reason: "trailing",
       index: 1,
-      errors: []
+      errors: [],
+      expected: []
     });
   });
 
@@ -63,20 +64,29 @@ describe("parse", () => {
       success: false,
       reason: "rejected",
       index: 1,
-      errors: [{ expected: '"ab"', received: "x" }]
+      errors: [{ expected: '"ab"', received: "x" }],
+      expected: []
     };
     expect(parse(text("ab"), "ax")).toStrictEqual(failure);
     expect(parse(text("ab"), "axb")).toStrictEqual(failure);
   });
 
   it("should say when the input is incomplete", () => {
-    expect.assertions(1);
-    expect(parse(text("ab"), "a")).toStrictEqual({
+    expect.assertions(2);
+    // An unlabelled read is still a possible continuation.
+    const word = alt(
+      text("ab"),
+      text("ab"),
+      read(() => text("c"))
+    );
+    expect(parse(word, "a")).toStrictEqual({
       success: false,
       reason: "incomplete",
       index: 1,
-      errors: []
+      errors: [],
+      expected: ['"ab"', '"c"']
     });
+    expect(parse(word, "")).toMatchObject({ expected: ['"ab"'] });
   });
 });
 

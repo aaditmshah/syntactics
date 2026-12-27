@@ -1,6 +1,7 @@
 import fc from "fast-check";
-import type { Parser, Parsers } from "./parsers";
-import { pure, map, alt, fail, read, fix, begin, next } from "./parsers";
+import { parse } from "./driver";
+import type { Forest, Parser, Parsers } from "./parsers";
+import { pure, map, alt, pack, fail, read, fix, begin, next } from "./parsers";
 
 // A grammar is a list of nonterminals. A nonterminal is a list of alternatives.
 // An alternative is a list of terminals (strings) and nonterminals (numbers).
@@ -114,6 +115,81 @@ const compile = (grammar: Grammar): TextParser => {
   return fix<string, string, string[]>({ ...combinators })[0] as TextParser;
 };
 
+type Packed = Forest<{ label: string; parts: (Packed | string)[] }>;
+
+// Like `compile`, but every nonterminal packs its ambiguity.
+const compilePacked = (grammar: Grammar): Parser<string, string, Packed> => {
+  const combinators = grammar.map(
+    (alternatives, key) => (parsers: Parsers<string, string, Packed[]>) =>
+      pack(
+        alt<string, string, Packed["alternatives"][number]>(
+          ...alternatives.map((symbols, index) =>
+            map<
+              string,
+              string,
+              (Packed | string)[],
+              Packed["alternatives"][number]
+            >(
+              (...parts) => ({ label: `${key}.${index}`, parts }),
+              ...symbols.map(
+                (x) =>
+                  (typeof x === "string" ? terminal(x) : parsers[x]) as Parser<
+                    string,
+                    string,
+                    Packed | string
+                  >
+              )
+            )
+          )
+        )
+      )
+  );
+  return fix<string, string, Packed[]>({ ...combinators })[0]!;
+};
+
+const unpack = (forest: Packed): string[] =>
+  forest.alternatives.flatMap(({ label, parts }) => {
+    let prefixes: string[][] = [[]];
+    for (const part of parts) {
+      const choices = typeof part === "string" ? [part] : unpack(part);
+      prefixes = prefixes.flatMap((prefix) =>
+        choices.map((choice) => [...prefix, choice])
+      );
+    }
+    return prefixes.map((prefix) => `${label}(${prefix.join(",")})`);
+  });
+
+// Decides membership by computing the smallest set of facts of the form "this
+// nonterminal derives this span". Unlike `derive`, it supports cyclic grammars.
+const derivable = (grammar: Grammar, input: string): boolean => {
+  const facts = new Set<string>();
+  const ends = (symbols: (number | string)[], start: number) => {
+    let positions = new Set([start]);
+    for (const x of symbols) {
+      const reached = new Set<number>();
+      for (const from of positions)
+        for (let to = from; to <= input.length; to += 1)
+          if (
+            typeof x === "string"
+              ? to === from + 1 && input[from] === x
+              : facts.has(`${x},${from},${to}`)
+          )
+            reached.add(to);
+      positions = reached;
+    }
+    return positions;
+  };
+  for (let size = -1; size < facts.size; ) {
+    ({ size } = facts);
+    for (const [index, alternatives] of grammar.entries())
+      for (const symbols of alternatives)
+        for (let start = 0; start <= input.length; start += 1)
+          for (const end of ends(symbols, start))
+            facts.add(`${index},${start},${end}`);
+  }
+  return facts.has(`0,0,${input.length}`);
+};
+
 const recognize = (parser: TextParser, input: string): string[] => {
   let state = begin(parser);
   for (const token of input) {
@@ -131,22 +207,21 @@ const recognize = (parser: TextParser, input: string): string[] => {
   return sorted(results);
 };
 
-const grammars = fc
-  .integer({ min: 1, max: 3 })
-  .chain((size) => {
-    const symbols = fc.oneof(
-      fc.constantFrom("a", "b"),
-      fc.integer({ min: 0, max: size - 1 })
-    );
-    return fc.array(
-      fc.array(fc.array(symbols, { maxLength: 3 }), {
-        minLength: 1,
-        maxLength: 3
-      }),
-      { minLength: size, maxLength: size }
-    );
-  })
-  .filter((grammar) => !isCyclic(grammar));
+const anyGrammar = fc.integer({ min: 1, max: 3 }).chain((size) => {
+  const symbols = fc.oneof(
+    fc.constantFrom("a", "b"),
+    fc.integer({ min: 0, max: size - 1 })
+  );
+  return fc.array(
+    fc.array(fc.array(symbols, { maxLength: 3 }), {
+      minLength: 1,
+      maxLength: 3
+    }),
+    { minLength: size, maxLength: size }
+  );
+});
+
+const grammars = anyGrammar.filter((grammar) => !isCyclic(grammar));
 
 const inputs = fc.stringOf(fc.constantFrom("a", "b"), { maxLength: 4 });
 
@@ -157,6 +232,33 @@ describe("context-free grammars", () => {
       fc.property(grammars, inputs, (grammar, input) => {
         expect(recognize(compile(grammar), input)).toStrictEqual(
           derive(grammar, input)
+        );
+      }),
+      { numRuns: 2000 }
+    );
+  });
+
+  it("should pack every derivation of every non-cyclic grammar", () => {
+    expect.hasAssertions();
+    fc.assert(
+      fc.property(grammars, inputs, (grammar, input) => {
+        const outcome = parse(compilePacked(grammar), input);
+        const forests = outcome.success ? outcome.values : [];
+        expect(forests.length).toBeLessThanOrEqual(1);
+        expect(
+          sorted(forests.flatMap((forest) => unpack(forest)))
+        ).toStrictEqual(derive(grammar, input));
+      }),
+      { numRuns: 2000 }
+    );
+  });
+
+  it("should recognize every grammar, even if cyclic, when packed", () => {
+    expect.hasAssertions();
+    fc.assert(
+      fc.property(anyGrammar, inputs, (grammar, input) => {
+        expect(parse(compilePacked(grammar), input).success).toBe(
+          derivable(grammar, input)
         );
       }),
       { numRuns: 2000 }

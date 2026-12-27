@@ -11,8 +11,10 @@ const satisfy = <T>(
   predicate: (token: T) => boolean,
   expected: string
 ): Parser<T, Expected<T>, T> =>
-  read((received) =>
-    predicate(received) ? pure(received) : fail({ expected, received })
+  read(
+    (received) =>
+      predicate(received) ? pure(received) : fail({ expected, received }),
+    expected
   );
 
 /** Parses either the given parser or nothing. */
@@ -122,13 +124,16 @@ const text = <A extends string>(
   expected: A
 ): Parser<string, Expected<string>, A> => {
   const chars = [...expected];
+  const label = JSON.stringify(expected);
   const loop = (index: number): Parser<string, Expected<string>, A> =>
     index === chars.length
       ? pure(expected)
-      : read((received) =>
-          received === chars[index]
-            ? loop(index + 1)
-            : fail({ expected: JSON.stringify(expected), received })
+      : read(
+          (received) =>
+            received === chars[index]
+              ? loop(index + 1)
+              : fail({ expected: label, received }),
+          label
         );
   return loop(0);
 };

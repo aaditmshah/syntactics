@@ -19,9 +19,11 @@ const map = (morphism, ...parsers) => {
 
 const alt = (...parsers) => ({ case: "alt", parsers });
 
+const pack = (parser) => ({ case: "pack", parser });
+
 const fail = (error) => ({ case: "fail", error });
 
-const read = (arrow) => ({ case: "read", arrow });
+const read = (arrow, label = null) => ({ case: "read", arrow, label });
 
 // Every nonterminal is one stable object, because `apply` uses its identity to
 // recognize when two threads enter the same nonterminal at the same position.
@@ -60,7 +62,7 @@ const apply = (application) => {
         const { continuation, state, morphism } = inputs;
         closure = parser;
         inputs = {
-          continuation: { case: "compose", arrow, continuation },
+          continuation: { case: "compose", arrow, continuation, label: null },
           state,
           morphism
         };
@@ -110,7 +112,7 @@ const apply = (application) => {
         continue;
       }
       case "read": {
-        const { arrow } = closure;
+        const { arrow, label } = closure;
         const {
           continuation,
           state: { result, continuations },
@@ -121,7 +123,7 @@ const apply = (application) => {
           state: {
             result,
             continuations: {
-              head: { case: "compose", arrow, continuation },
+              head: { case: "compose", arrow, continuation, label },
               tail: continuations
             }
           }
@@ -164,6 +166,41 @@ const apply = (application) => {
         if (closure.entries === entries)
           closure.values = { head: inputs.value, tail: closure.values };
         closure = { case: "concat", continuations: closure.continuations };
+        continue;
+      }
+      case "pack": {
+        const { parser } = closure;
+        const { continuation, state, morphism } = inputs;
+        closure = parser;
+        inputs = {
+          continuation: {
+            case: "collect",
+            continuation,
+            entries: null,
+            forest: null
+          },
+          state,
+          morphism
+        };
+        continue;
+      }
+      case "collect": {
+        const collector = closure;
+        const { value, state, morphism } = inputs;
+        // All the values of one step are different ways of parsing the same span.
+        // Only the first one continues. The others join its forest, which may
+        // even contain itself. This is a shared packed parse forest.
+        if (collector.entries === entries) {
+          collector.forest.alternatives.push(value);
+          closure = morphism;
+          inputs = { state };
+          continue;
+        }
+        const forest = { alternatives: [value] };
+        collector.entries = entries;
+        collector.forest = forest;
+        closure = collector.continuation;
+        inputs = { value: forest, state, morphism };
         continue;
       }
       case "concat": {
@@ -235,4 +272,24 @@ const next = (continuations, value) =>
     inputs: { value, state: empty, morphism: identity }
   });
 
-export { pure, bind, map, alt, fail, read, fix, begin, next };
+// What the suspended reads are waiting for, i.e. the labels given to `read`.
+const expectations = (continuations) => {
+  const labels = new Set();
+  for (let list = continuations; list !== null; list = list.tail)
+    if (list.head.label !== null) labels.add(list.head.label);
+  return [...labels];
+};
+
+export {
+  pure,
+  bind,
+  map,
+  alt,
+  pack,
+  fail,
+  read,
+  fix,
+  begin,
+  next,
+  expectations
+};
