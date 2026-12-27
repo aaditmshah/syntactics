@@ -55,31 +55,39 @@ The [engine notes](../research/engine-notes.md) explain the code line by line. I
 
 - **expand** is entering a parser made by `fix`;
 - **shift** is `read` suspending, then `next` resuming it;
-- **reduce** is `rec` passing a value to `concat`, which hands it to every waiting continuation;
+- **reduce** is the `reduce` record passing a value to every continuation which waits for that nonterminal;
 - the **stack** is the chain of `continuation` links;
 - the **guess** is avoided by running all branches in step, one token at a time.
 
+> **Two engines.** This page was first written about version 1.0.1. The engine has since changed what `fix` shares, and gained `pack`. Every number below says which engine it belongs to: **v1.0.1** or **now**. All were
+> measured again on 2026-12-27 (Node 22) with [one script](../research/probes/landscape.mjs). Times are medians of three runs and vary between runs. Counts are exact.
+
 ## Where does it sit?
 
-**Hypothesis to test:** _"This is a breadth-first simulation of the nondeterministic LR(0) automaton, with a stack of continuations, computed lazily. `fix` computes item-set closure for in-progress nonterminals. There
-are no tables and no lookahead."_
+**Thesis.** _"This is a breadth-first simulation of the nondeterministic LR(0) automaton, with a stack of continuations, computed lazily. `fix` computes the closure of an item set. There are no tables and no lookahead."_
 
-**What survives.** Breadth-first, lazy, no tables, no lookahead: all are plain in the code. `begin` never sees a token, and `next` sees exactly one.
+**Antithesis.** For v1.0.1 the word "closure" was wrong. A closure is a _set_, so each item appears once. In `X → Y | Y + X`, v1.0.1 entered `Y` twice, one after the other, and all its items appeared twice. The present engine keeps one entry for each
+nonterminal at each position, so that objection has gone. Three others remain:
 
-**What does not:**
+1. **Closure works by identity.** Only the objects which `fix` returned are entered once. Two other kinds of parser are still duplicated. Threads at one position, for grammars nested _d_ deep:
 
-1. **"The nondeterministic LR(0) automaton" is not specifically LR.** The machine with expand, shift and reduce lies under LL and GLL as well. What makes a parser LR is the step from single items to _sets_ of items, with one stack
-   over those sets. This engine never takes that step. Each suspended `read` is one item with its own stack.
-2. **`fix` is not a full closure.** Closure makes a _set_, so each item appears once. `fix` only prevents a nonterminal from re-entering _itself_ while it is still being explored. In `X → Y | Y + X`, `Y` is entered twice,
-   one after the other, and all its items appear twice. The engine cannot merge them later either, since continuations are opaque.
-3. **"Stack" is too simple.** Several consumers can share one completion, and a left-recursive rule's completion includes a consumer that leads back to the same completion. The structure is a graph, possibly with cycles.
+   | Now                                                                    | d = 4 | d = 8 | d = 12 |
+   | ---------------------------------------------------------------------- | ----- | ----- | ------ |
+   | Constants which aren't made by `fix`, each used twice by the next      | 16    | 256   | 4,096  |
+   | A nonterminal with a parameter: a function which calls `fix` each time | 48    | 768   | 12,288 |
+   | The same function, remembering its result for each argument            | 3     | 3     | 3      |
 
-**Refined statement:**
+   In v1.0.1 the last row was the same as the one above it, so remembering didn't help.
 
-> A breadth-first, lazy simulation of the nondeterministic item machine that underlies both LL and LR. Stacks are graphs of continuations. `fix` shares a nonterminal's expansion only
-> while that expansion is in progress: enough to make left recursion finite, but not enough to form true item sets.
+2. **Only the closure is a set.** LR also merges the item sets themselves, with one stack over them. Here every suspended `read` is one item with its own stack. Two threads which reach the same item in different ways stay apart, unless `pack` joins them.
+3. **"LR(0)" is too specific, and "stack" too simple.** The machine with expand, shift and reduce lies under LL and GLL as well. And since many consumers can share one completion, the stacks form a graph, possibly with cycles.
 
-Its nearest neighbours are Earley and GLL, with less sharing than either.
+**Synthesis.**
+
+> A breadth-first, lazy simulation of the nondeterministic item machine that underlies both LL and LR. The stacks are a graph of continuations. A nonterminal made by `fix` is expanded once per input position, as in Earley's algorithm, and `pack` also
+> completes it once per span, as in a parser with a shared packed forest.
+
+The earlier version of this page called Earley and GLL its nearest neighbours, "with less sharing than either". For nonterminals made by `fix` and packed, that's no longer true. It remains true of the insides of rules, and of whatever `bind` creates.
 
 ## Is it recursive ascent?
 
@@ -89,6 +97,7 @@ following several branches is no objection.
 
 **Antithesis: no.** Recursive ascent has a definition: the mutually recursive functions are the _states of an LR automaton_. Here the mutually recursive things, the members of `fix`, are _nonterminals_, as in recursive descent. No LR state is ever built.
 Rules are also expanded from the top: `begin` starts at the start symbol and works downward. And the prior work with the same central mechanism calls itself something else: memoised top-down parsing (Johnson) or Earley parsing (Fredriksson).
+The present engine strengthens this objection: expanding each nonterminal once per position is what Earley's algorithm does, and it builds no LR state either.
 
 **Synthesis.** Two different things are being named.
 
@@ -109,69 +118,90 @@ Rules are also expanded from the top: `begin` starts at the start symbol and wor
 S → A b c | B b d        A → a        B → a
 ```
 
-needs two tokens of lookahead after `a` to choose between `A` and `B`. The engine carries two threads until `c` or `d` arrives, and returns one result. It goes further than LR(k): even-length palindromes, which are not LR(k)
-for any k, work too. An LR(k) grammar is unambiguous, so it also cannot contain the cyclic rules that make this engine diverge (assuming no useless rules).
+needs two tokens of lookahead after `a` to choose between `A` and `B`. The engine carries two threads until `c` or `d` arrives, and returns one result. The [example grammars](../../src/examples/grammar-classes/grammar-classes.ts) include one which is LR(2) but not LR(1), and palindromes, which
+aren't LR(k) for any k. A [separate program](../research/probes/classify-grammars.mjs) checks their classes for k up to 4, and the tests compare the parsers with a definition of each language on all short inputs.
 
-**Antithesis: not in the sense people mean.** LR(k) is attractive because it promises _linear time_. Here is an ordinary unambiguous expression grammar. One token of lookahead is enough for LR:
+**Antithesis: not in the sense people mean.** LR(k) is attractive because it promises _linear time_. In v1.0.1 the failure was dramatic. Here is an ordinary unambiguous expression grammar. One token of lookahead is enough for LR:
 
 ```text
 X → Y | Y + X            Y → a | ( X )
 ```
 
-Suspended threads after each opening parenthesis, and time to parse `a` inside n pairs (Node 22, one run, times approximate):
+Suspended threads after n opening parentheses, and the time to parse `a` inside n pairs:
 
-| Grammar          | Threads after 1, 2, 3 … 12 `(` | n = 10     | n = 14     | n = 16     |
-| ---------------- | ------------------------------ | ---------- | ---------- | ---------- |
-| `X → Y \| Y + X` | 8, 16, 32 … 16,384             | 28 ms      | 386 ms     | 1,383 ms   |
-| `X → Y \| X + Y` | 2, 2, 2 … 2                    | under 1 ms | under 1 ms | under 1 ms |
+| Grammar          | Engine | Threads for n = 1, 2, 3, 12 | n = 10     | n = 14     | n = 16     | n = 4,000 |
+| ---------------- | ------ | --------------------------- | ---------- | ---------- | ---------- | --------- |
+| `X → Y \| Y + X` | v1.0.1 | 8, 16, 32, 16,384           | 20 ms      | 493 ms     | 2,272 ms   | hopeless  |
+| `X → Y \| Y + X` | now    | 2, 2, 2, 2                  | under 1 ms | under 1 ms | under 1 ms | 18 ms     |
+| `X → Y \| X + Y` | v1.0.1 | 2, 2, 2, 2                  | under 1 ms | under 1 ms | under 1 ms | —         |
+| `X → Y \| X + Y` | now    | 2, 2, 2, 2                  | under 1 ms | under 1 ms | under 1 ms | 16 ms     |
 
-The first is **exponential in the length of the input**. Each `(` is read by both copies of `Y`, and each copy enters `X` again. Earley's algorithm is at worst quadratic on unambiguous grammars.
+That exponential is gone. A milder cost isn't. It depends on whether a prefix of the input is already complete. Both engines complete exactly the same number of rules here:
 
-Right recursion has a second, milder cost, which depends on whether a prefix of the input is already a complete sentence:
+| Grammar            | Class                | Rules completed for n = 500, 1,000, 2,000 | Growth    | Time now, n = 2,000 |
+| ------------------ | -------------------- | ----------------------------------------- | --------- | ------------------- |
+| `S → S a \| a`     | LR(1)                | 499; 999; 1,999                           | linear    | 1 ms                |
+| `S → a S \| b`     | LL(1)                | 500; 1,000; 2,000                         | linear    | 3 ms                |
+| `S → a S \| a`     | LL(2) and LR(1)      | 124,750; 499,500; 1,999,000               | quadratic | 256 ms              |
+| `S → ( S ) S \| ε` | LL(1), input `()()…` | 31,375; 125,250; 500,500                  | quadratic | 48 ms               |
+| even palindromes   | not LR(k)            | 62,500; 250,000; 1,000,000                | quadratic | 841 ms              |
 
-| Grammar        | n = 2,000 | n = 4,000 | n = 8,000 | Growth          |
-| -------------- | --------- | --------- | --------- | --------------- |
-| `S → a S \| a` | 186 ms    | 744 ms    | 3,746 ms  | about quadratic |
-| `S → a S \| b` | 2 ms      | 4 ms      | 8 ms      | linear          |
-| `S → S a \| a` | 2 ms      | 1 ms      | 3 ms      | linear          |
-
-In the first grammar every prefix is complete, so each token triggers a chain of completions back to the start. In the second, that chain runs once, at the end. Leo's 1991 algorithm shows that linear time on every LR(k) grammar is possible _without_ lookahead.
+In the third grammar every prefix is a sentence, so each token triggers a chain of completions back to the start. The fourth is the sharpest counterexample: it's **LL(1)**, the easiest class there is, and it takes quadratic time.
+Times can grow a little faster than the counts, which we attribute to garbage collection but haven't checked. Leo's 1991 algorithm shows that linear time on every LR(k) grammar is possible _without_ lookahead.
 
 **Synthesis.** Separate _what is accepted_ from _what it costs_:
 
-- **Correctness:** yes. It accepts every LR(k) grammar and gives the one parse. This follows from exploring all branches. We have argued it and tried examples, not proved it.
-- **Efficiency:** no. It does not have LR(k)'s linear-time guarantee, nor even a polynomial one.
+- **Correctness:** yes. It accepts every LR(k) grammar and gives the one parse. This follows from exploring all branches. It's supported by a comparison with brute force on thousands of random grammars, but it isn't proved.
+- **Cost:** the old verdict, "no polynomial guarantee", no longer holds for unambiguous grammars whose nonterminals are all made by `fix`. We expect at worst **quadratically** many completed rules. The argument: if a grammar has no useless rules, then a nonterminal which
+  is entered at one position and completed at another has only one derivation between them, because two would give some sentence two parses. The same is true of half-finished rules. So each position adds at most a multiple of n of either.
+  That's Earley's bound, it fits the counts above, and it's an argument and not a proof. It's still not LR(k)'s linear time.
 
-So say "parses LR(k) grammars, and all other non-cyclic context-free grammars, without lookahead", and in the same place say that the cost depends on how the grammar is written.
+So say "parses LR(k) grammars without lookahead, in linear time if completions don't pile up and, we expect, in quadratic time otherwise".
+
+## What ambiguity costs
+
+**Thesis.** `pack` makes ambiguous grammars cheap: one result, in roughly cubic time.
+
+Without it, the results of `S → S S | a` are listed. There are 1,430, 4,862 and 16,796 for n = 9, 10 and 11, and input which is rejected by its last token costs as much as input which is accepted. With `pack` there's one result:
+
+| Packed grammar                          | Rules completed for n = 25, 49, 97 | Exponent, from the last two | Time for n = 97 |
+| --------------------------------------- | ---------------------------------- | --------------------------- | --------------- |
+| `S → S S \| a`                          | 2,600; 19,600; 152,096             | 3.0                         | 49 ms           |
+| `S → S S S \| a`                        | 2,366; 32,500; 480,200             | 3.9                         | 176 ms          |
+| `S → S S S S \| a`                      | 1,716; 38,760; not run             | 4.6                         | not run         |
+| `S → S S S S \| a`, prefixes packed too | 972; 6,936; 52,272                 | 2.9                         | 23 ms           |
+
+**Antithesis.** "Cubic" describes the first grammar and not `pack`. A rule with _k_ ambiguous nonterminals is completed once for every way to place its _k_ − 1 inner boundaries and two ends, so the cost grows like n^(k+1). The degree depends on the grammar. Parsers which
+are cubic for _all_ grammars split long rules into pairs. The engine can't, because a rule is a chain of opaque functions. The user can, as the last row shows, by giving every prefix of the rule its own packed nonterminal. Three more limits:
+
+- `pack` is opt-in. An ambiguous nonterminal without it still lists its results.
+- It merges by identity. One `pack(p)` used twice outside of `fix` gives two forests.
+- It weakens `map` and `bind`. In `aaaa`, a `map` which looked inside the finished forest saw 1 alternative out of 3, because the others arrived later. So a forest can't be filtered or counted during parsing.
+
+**Synthesis.** With `pack` on every ambiguous nonterminal, the cost is **polynomial, with a degree which depends on the longest rule**, and cubic if rules have at most two nonterminals. In return, functions must treat a forest as sealed until parsing ends.
+
+### Cyclic grammars
+
+**Thesis.** Cyclic grammars such as `S → S | a` have infinitely many derivations, so a parser which lists them can't stop. Neither engine does without `pack`.
+
+**Antithesis.** With `pack` they finish. `S → S S | a | ε` gave one result for 48 tokens in 3 ms. A random test in `src/grammars.test.ts` compares acceptance with brute force for all grammars, including cyclic ones. It isn't even
+necessary to pack every nonterminal: `S → T`, `T → S | a` finishes with `pack` in `S` alone, because the only cycle goes through it.
+
+**Synthesis.** Packed cyclic grammars terminate if every cycle passes through a `pack`, because a pack continues only once per span. What comes back is finite, but it stands for infinitely many trees: a forest which contains itself. The test checks _acceptance_ for cyclic grammars, not the forest. And the
+difficulty hasn't vanished. It has moved to whoever walks through the forest, who must now watch for loops.
 
 ### Practical advice
 
-- **Prefer left recursion**: `X → X + Y`, not `Y + X`.
-- **Factor out common beginnings.** Write `Y` followed by an optional `+ X`, so that `Y` is entered once.
-- Avoid needless ambiguity: every parse is listed separately.
+- **Prefer left recursion**: `X → X + Y`, not `Y + X`. It no longer decides between milliseconds and never, but it's linear where right recursion can be quadratic.
+- **Make every reused parser with `fix`,** and remember those which depend on an argument. Otherwise, factor out common beginnings by hand.
+- **Avoid needless ambiguity.** If you need it, [pack it](../how-to/handle-ambiguity.md), and keep the packed rules short.
 
 ## Reproducing the numbers
 
-```js
-import { pure, map, alt, fail, read, fix, begin, next } from "./src/parsers.js";
-
-const char = (c) => read((t) => (t === c ? pure(c) : fail(c)));
-const list = (...values) => values;
-
-const { X } = fix({
-  X: ({ X, Y }) => alt(Y, map(list, Y, char("+"), X)),
-  Y: ({ X }) => alt(char("a"), map(list, char("("), X, char(")")))
-});
-
-let state = begin(X);
-for (const token of "((((((") {
-  state = next(state.continuations, token);
-  let threads = 0;
-  for (let k = state.continuations; k !== null; k = k.tail) threads += 1;
-  console.log(threads); // 8, 16, 32, 64, 128, 256
-}
+```sh
+node --max-old-space-size=900 wiki/research/probes/landscape.mjs
 ```
 
-Swap the order to `map(list, X, char("+"), Y)` and it prints 2 each time.
+It runs every measurement on both engines and takes about two minutes. [classify-grammars](../research/probes/classify-grammars.mjs) checks the classes.
 
-See also: [prior art](../research/prior-art.md), [bibliography](../research/bibliography.md), and [continuations and defunctionalization](./continuations-and-defunctionalization.md).
+See also: [prior art](../research/prior-art.md), [bibliography](../research/bibliography.md), [continuations and defunctionalization](./continuations-and-defunctionalization.md), and [climbing the Chomsky hierarchy](../blog/climbing-the-chomsky-hierarchy.md).

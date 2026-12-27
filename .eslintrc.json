@@ -63,6 +63,12 @@
       }
     },
     {
+      "files": ["src/examples/**/*.ts"],
+      "rules": {
+        "import/no-relative-parent-imports": "off"
+      }
+    },
+    {
       "files": ["*.test.js", "*.test.ts"],
       "extends": ["ivory/jest"]
     },
