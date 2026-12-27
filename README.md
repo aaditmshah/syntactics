@@ -18,7 +18,7 @@ Syntactics is a monadic bottom-up parser combinator library.
 ## Features
 
 - Supports both [applicative](https://en.wikipedia.org/wiki/Applicative_functor) and [monadic](<https://en.wikipedia.org/wiki/Monad_(functional_programming)>) application programming interfaces.
-- Implements an [efficient strategy](https://okmij.org/ftp/papers/LogicT.pdf) for [parallel parsing](https://www.cambridge.org/core/services/aop-cambridge-core/content/view/0AF17481A41F2007752F530F07698139/S0956796804005192a.pdf/functional-pearl-parallel-parsing-processes.pdf) without backtracking.
+- Implements [parallel parsing](https://www.cambridge.org/core/services/aop-cambridge-core/content/view/0AF17481A41F2007752F530F07698139/S0956796804005192a.pdf/functional-pearl-parallel-parsing-processes.pdf) without backtracking, using [two continuations](https://okmij.org/ftp/papers/LogicT.pdf).
 - Permits [left recursion](https://en.wikipedia.org/wiki/Left_recursion), allowing straightforward implementation of parsers.
 - Facilitates modular and piecewise construction of [recursive ascent parsers](https://en.wikipedia.org/wiki/Recursive_ascent_parser).
 - Enables parsing non-deterministic and ambiguous [context-free languages](https://en.wikipedia.org/wiki/Context-free_language).
