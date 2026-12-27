@@ -251,7 +251,7 @@ export const parse = (parser, input) => {
         expected: expectations(continuations)
       };
     const expected = [...new Set(array(result.errors))];
-    return { problem: "rejected", index: index - 1, expected };
+    return { problem: "rejected", index: Math.max(index - 1, 0), expected };
   };
   for (const token of input) {
     const { result, continuations } = state;
@@ -266,7 +266,7 @@ export const parse = (parser, input) => {
 };
 ```
 
-Compare it with the table of the four endings. When a token is _rejected_, we have already counted it, so the problem is at `index - 1`.
+Compare it with the table of the four endings. When a token is _rejected_, we have already counted it, so the problem is at `index - 1`. (A parser can also fail before the first token. Then it is at 0.)
 
 `report`, in the same file, turns the outcome into text.
 
