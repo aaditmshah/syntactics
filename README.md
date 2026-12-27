@@ -304,8 +304,8 @@ parse(text("ab"), "abc"); // { success: false, reason: "trailing", index: 2, err
 **Type Declaration**
 
 ```typescript
-const tokenize: <E, A extends unknown[]>(
-  rules: [...Parsers<string, E, A>],
+const tokenize: <A extends unknown[]>(
+  rules: [...Parsers<string, any, A>],
   input: string
 ) => TokenizeOutcome<NonNullable<A[number]>>;
 ```

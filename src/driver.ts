@@ -125,12 +125,13 @@ const longestMatch = <E, A>(
  * several rules match the same text, the rule which comes first wins. A `null`
  * or `undefined` value, e.g. for whitespace, is matched but not returned.
  */
-const tokenize = <E, A extends unknown[]>(
-  rules: [...Parsers<string, E, A>],
+const tokenize = <A extends unknown[]>(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- rules can have different errors, which aren't used
+  rules: [...Parsers<string, any, A>],
   input: string
 ): TokenizeOutcome<NonNullable<A[number]>> => {
   const initial = rules.map(
-    (rule: Parser<string, E, A[number]>) => begin(rule).continuations
+    (rule: Parser<string, unknown, A[number]>) => begin(rule).continuations
   );
   const tokens: Token<NonNullable<A[number]>>[] = [];
   let start = 0;
