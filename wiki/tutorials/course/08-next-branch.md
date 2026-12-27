@@ -91,7 +91,7 @@ Do the same trick a second time. In chapter 4 we asked "who gets the value?", an
 
 > **The note.** Besides the card, everybody now gets a **note**. It says who gets the tray next. When you are done, don't bring the tray back. Do what the note says.
 
-The note is a [next-branch continuation](../../reference/glossary.md#next-branch-continuation). The library's name for it is `morphism`. Read it as "the function that says what to do next with the state". The types are now:
+The note is a [next-branch continuation](../../reference/glossary.md#next-branch-continuation). The library's name for it is `morphism`. Read it as "the function that says what to do next with the state". (The first parameter of `map` is called `morphism` too. The two have nothing to do with each other. The word means only "function".) The types are now:
 
 ```
 Parser       = (continuation, state, morphism) → answer
@@ -101,7 +101,7 @@ Morphism     = (state) → answer
 
 What is "answer"? Whatever the very last note returns. No parser ever looks at it.
 
-A call that is the last thing a function does is called a [tail call](../../reference/glossary.md#tail-call). In `return f(x)`, the call to `f` is a tail call. In `return 1 + f(x)` it is not, because the addition comes after it. **In this chapter, every call in the engine becomes a tail call.**
+A call that is the last thing a function does is called a [tail call](../../reference/glossary.md#tail-call). In `return f(x)`, the call to `f` is a tail call. In `return 1 + f(x)` it is not, because the addition comes after it. **In this chapter, every call that passes the tray becomes a tail call.** (A call like `arrow(value)` doesn't pass the tray. It only makes a parser, and returns at once.)
 
 ## Build it
 
@@ -300,7 +300,7 @@ Look at `next`. Calling out a token is the same as delivering a value to a sheet
 
 ## Run it
 
-Now every call is a tail call. Nobody waits. **Predict:** does `r → b | a r` work with 20,000 letters? And here is a second question: `alt` with 100,000 parsers worked in chapter 7b. Does it still work?
+Now nobody waits for the tray. **Predict:** does `r → b | a r` work with 20,000 letters? And here is a second question: `alt` with 100,000 parsers worked in chapter 7b. Does it still work?
 
 <!-- run -->
 
@@ -346,7 +346,7 @@ The first two lines are chapter 7b, and the last two are this chapter. We repair
 
 </details>
 
-Why? A function that makes a tail call has nothing left to do. Its place on the stack _could_ be given to the function it calls. Some languages promise to do that. Node doesn't. So every call stays on the stack until the very end, although nobody is waiting for it. We used to come back from time to time, which freed the stack. Now we never come back.
+Why? A function that makes a tail call has nothing left to do. Its place on the stack _could_ be given to the function it calls. Some languages promise to do that. Even the JavaScript standard has asked for it since 2015, but Node doesn't do it. So every call stays on the stack until the very end, although nobody is waiting for it. We used to come back from time to time, which freed the stack. Now we never come back.
 
 So was it all for nothing? No. Think about what is on the stack now: only calls with **nothing left to do**. We could throw them all away. We need a way to tell JavaScript so.
 

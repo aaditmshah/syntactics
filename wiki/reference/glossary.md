@@ -1,6 +1,6 @@
 # Glossary
 
-Every term the [course](../tutorials/course/README.md) uses, in plain words, with the chapter that introduces it. Where this project's use of a word differs from the usual one, the entry says so.
+Every term the [course](../tutorials/course/README.md) uses, in plain words, with the chapter that introduces it. Two more are used only on our other pages. Where this project's use of a word differs from the usual one, the entry says so.
 
 ## Grammars
 
@@ -46,7 +46,7 @@ A grammar is ambiguous if some sentence has more than one parse tree. (Chapter 0
 
 ### Context-free
 
-A grammar is context-free if every rule has a single nonterminal on its left. Then a rule can be used wherever its nonterminal appears, whatever stands next to it. All the grammars of chapter 0 are context-free. (Chapter 0)
+A grammar is context-free if every rule has a single nonterminal on its left. Then a rule can be used wherever its nonterminal appears, whatever stands next to it. All the grammars of chapter 0 are context-free. (Not used in the course)
 
 ### Epsilon
 
@@ -58,7 +58,7 @@ A nonterminal is nullable if it can match nothing. (Chapter 6)
 
 ### Left-recursive
 
-A nonterminal is left-recursive if one of its rules can begin with the same nonterminal: `L → L , 1`. (Chapter 0)
+A nonterminal is left-recursive if one of its rules can begin with the same nonterminal: `L → L , 1`. It can also happen through other rules, as in `A → B y` and `B → A z`. (Chapter 0)
 
 ### Right-recursive
 
@@ -104,7 +104,7 @@ One possible way of reading the input that is still alive. No operating system t
 
 ### Online
 
-An online parser reads its input from left to right and does all it can with every token before it sees the next one. (Chapter 3)
+An online parser reads its input from left to right and does all it can with every token before it sees the next one. The engines from chapter 3 on are online. (Not used in the course)
 
 ### Breadth-first
 
@@ -154,7 +154,7 @@ To complete something that has to refer to itself, by making it first and fillin
 
 ### Scope
 
-In v1.0.1, a private set of sign-up sheets, so that two uses of one grammar do not write on each other's sheets. Not the same as a JavaScript scope. (Chapter 7)
+In v1.0.1, a set of parsers and the desks that they know, so that two uses of one grammar do not write on each other's sheets. Not the same as a JavaScript scope. (Chapter 7)
 
 ### Linked list
 

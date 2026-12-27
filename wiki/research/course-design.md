@@ -17,7 +17,7 @@ The files in [`code`](../tutorials/course/code) came after this design, and thei
 | 2. Recursion                    | 6 and half of 7        | Earlier. The crash is seen in the simplest engine, and motivates chapters 3 to 5                                             |
 | 3. One token at a time          | 3 and 4                | New step: a parser as `{ values, reads }`. Streaming and continuations are now two ideas in two chapters                     |
 | 4. Continuations                | 3 and 4                | The failure is repeated work in nested `bind`s, which can be counted. Undo moved to chapter 3                                |
-| 5, 6, 7                         | 7, 8, 9                | As designed                                                                                                                  |
+| 5, 6, 7                         | 7, 8, 9                | As designed, but chapter 7 first calls chapter 6's `fix` once per visitor. The scopes of v1.0.1 come after that              |
 | 7b. Errors                      | 5                      | Later, as an interlude. Errors aren't needed for the algorithm, but the state must have the library's shape before chapter 8 |
 | 8. The next branch              | 10                     | No trampoline of closures. `morphism` alone makes things worse, and chapter 9 cures it                                       |
 | 9. Functions into data          | 11                     | Also has the loop. It quotes every line of v1.0.1                                                                            |

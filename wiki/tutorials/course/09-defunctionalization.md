@@ -89,7 +89,7 @@ This has a long name: [defunctionalization](../../reference/glossary.md#defuncti
 
 ### Then a loop
 
-`sumD` overflows as well, since it still calls. But every call is a tail call, and now there are only _two_ functions that call each other. A tail call to a function that we know is nothing but: **give the variables new values, and start again**. That is a loop.
+`sumD` overflows as well, since it still calls. But every call is a tail call, and now we know every function that can be called. There are only _two_, `sumD` and `applyK`. A tail call to a function that we know is nothing but: **give the variables new values, and start again**. That is a loop.
 
 <!-- from: code/09-sum.mjs -->
 
@@ -153,6 +153,8 @@ Open [`08-next-branch.mjs`](code/08-next-branch.mjs) in one window, and [the eng
 | `identity`                    | the outermost note                             | `identity`       | nothing                                   |
 
 Fourteen. (`cons` and `identity` are created only once, but they are passed around like the others, so they need a record too.)
+
+Two rows differ a little from chapter 8. There, `tie` captured the desk itself, `own`. The record keeps `states` and `key`, which lead to the same desk. And the notes that `tie` writes captured `rec`. The record holds what is in `rec.value` by then: the card for the final sheet.
 
 </details>
 
@@ -636,7 +638,7 @@ All the rules of this nonterminal have been explored at this position. Line by l
 
 ### Why the mutation is there
 
-Everything else in this engine makes new objects. Only here are old ones changed. Why?
+Nearly everything in this engine makes new objects. Only two things are changed in place. One is the desk. That is no surprise: people sign, and then it is cleared. The other is `rec`, a card that was already handed out. Why?
 
 Follow the record `rec` during the exploration. It was handed to the rules as their continuation. A `bind` put it in a `compose`. A `read` put that `compose` on the tray. So when the exploration is over, `rec` sits deep inside records that we can't find any more:
 
@@ -738,6 +740,17 @@ The trace table has other columns now. We write down `closure.case` at every tur
 | 15   | `compose` | C1 asks its arrow what comes next. It is a `bind`: "read `b`, then join" |
 | 16   | `bind`    | Make a card for that                                                     |
 | 17   | `read`    | Put the card on the tray. Follow the note, and that is `identity`: stop  |
+
+If you lose track of `rec` and the desk, write down only those two. They change four times:
+
+| After turn | Sheet on the desk | `rec.done` | `rec.value`                                  |
+| ---------- | ----------------- | ---------- | -------------------------------------------- |
+| 1, `fix`   | `cons`            | `false`    | `null`: the shelf is empty                   |
+| 5, `fix`   | C1, `cons`        | `false`    | `null`                                       |
+| 8, `rec`   | C1, `cons`        | `false`    | the list with `""`: the shelf                |
+| 9, `tie`   | none              | `true`     | `concat` of C1 and `cons`: no longer a shelf |
+
+From turn 9 on, nothing in this table changes again.
 
 [`tracer.mjs`](code/tracer.mjs) loads the real file, and adds one line to its loop that writes down the case:
 

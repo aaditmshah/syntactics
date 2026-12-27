@@ -6,6 +6,7 @@ import * as three from "./03-one-token-at-a-time.mjs";
 import * as four from "./04-continuations.mjs";
 import * as five from "./05-left-recursion.mjs";
 import * as six from "./06-empty-values.mjs";
+import * as offices from "./07-offices.mjs";
 import * as seven from "./07-scopes.mjs";
 import * as errors from "./07b-errors.mjs";
 import * as eight from "./08-next-branch.mjs";
@@ -24,6 +25,7 @@ const engines = {
   "5": five,
   "6": six,
   "7": seven,
+  "7, step 1": offices,
   "7b": complete(errors),
   "8": complete(eight),
   "9": complete(nine),
@@ -87,7 +89,7 @@ check("5: loses an empty value which arrives before a consumer", () => {
   assert.deepEqual(five.parse(bs(five, true), "bb"), ["bb"]);
 });
 
-for (const name of [6, 7, "7b", 8, 9, 10])
+for (const name of [6, "7, step 1", 7, "7b", 8, 9, 10])
   check(`${name}: keeps empty values in either order`, () => {
     const engine = engines[name];
     assert.deepEqual(engine.parse(bs(engine, false), "bb"), ["bb"]);
@@ -116,13 +118,37 @@ check("6: a grammar which has thrown once is broken for ever", () => {
   assert.deepEqual(six.parse(s, "b"), []);
 });
 
-for (const name of [7, "7b", 8, 9, 10])
+for (const name of ["7, step 1", 7, "7b", 8, 9, 10])
   check(`${name}: a grammar which has thrown once can be used again`, () => {
     const engine = engines[name];
     const { control, s } = brittle(engine);
     assert.throws(() => engine.parse(s, "b"), /broken/u);
     control.broken = false;
     assert.deepEqual(engine.parse(s, "b"), ["ab"]);
+  });
+
+const nested = (engine) => {
+  const { alt, bind, char, fix, parse, pure } = engine;
+  let inner = null;
+  const grammar = fix({
+    s: () =>
+      alt(
+        char("n"),
+        bind(pure(null), () => {
+          if (inner === null) {
+            inner = [];
+            inner = parse(grammar.s, "n");
+          }
+          return char("m");
+        })
+      )
+  });
+  return { outer: parse(grammar.s, "n"), inner };
+};
+
+for (const name of ["7, step 1", 7, "7b", 8, 9, 10])
+  check(`${name}: a parse inside a parse doesn't disturb it`, () => {
+    assert.deepEqual(nested(engines[name]), { outer: ["n"], inner: ["n"] });
   });
 
 const many = ({ alt, pure }) =>
@@ -269,6 +295,10 @@ const compare = (first, second, view) => {
 
 check("6 and 7: the same results for random grammars", () => {
   return compare(6, 7, values);
+});
+
+check("7, step 1 and step 2: the same results for random grammars", () => {
+  return compare("7, step 1", 7, values);
 });
 
 check("7 and 7b: the same results, in another order", () => {

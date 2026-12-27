@@ -157,7 +157,7 @@ const concat = (continuations) => (value, state) =>
   );
 ```
 
-`fix` is the one of chapter 7, with these lists and names. Read it once in the file. You will need it in the next chapter.
+`fix` is the one of chapter 7, with these lists and names. Read it once in the file. One object, `rec`, now does the work of both `early` and `done`. The next chapter takes it apart.
 
 ## Trace it
 

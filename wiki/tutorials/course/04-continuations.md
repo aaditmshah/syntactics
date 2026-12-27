@@ -76,8 +76,8 @@ console.log(double(add(3, 4)));
 <!-- run -->
 
 ```js
-const add = (x, y, next) => next(x + y);
-const double = (x, next) => next(2 * x);
+const add = (x, y, k) => k(x + y);
+const double = (x, k) => k(2 * x);
 
 add(3, 4, (sum) => double(sum, (result) => console.log(result)));
 ```
@@ -86,7 +86,7 @@ add(3, 4, (sum) => double(sum, (result) => console.log(result)));
 14
 ```
 
-Such an argument is called a [continuation](../../reference/glossary.md#continuation): it is how the program _continues_. Writing functions like this is called [continuation-passing style](../../reference/glossary.md#continuation-passing-style).
+The usual short name for such an argument is `k`. It is called a [continuation](../../reference/glossary.md#continuation): it is how the program _continues_. Writing functions like this is called [continuation-passing style](../../reference/glossary.md#continuation-passing-style).
 
 Read `(sum) => double(sum, …)` aloud: "_when you have the sum_, double it, and then…".
 
@@ -182,6 +182,8 @@ Continuation = (value, state) → state
 Parser       = (continuation, state) → state
 ```
 
+Two things move now, in opposite directions. The **value** goes _forward_, to the card. The **tray** comes _back_, with `return`, so that it can be handed to the next one. When you read a line of this engine, ask which of the two it is about.
+
 Now the real engine, [`04-continuations.mjs`](code/04-continuations.mjs). It is step 1 with a tray:
 
 <!-- from: code/04-continuations.mjs -->
@@ -255,6 +257,20 @@ C0 is the outermost card, the one from `begin`. Each card mentions the next one.
 <summary>Answer</summary>
 
 Two. `alt` gives C1 to both of its parsers. The first waits for `a`, holding C1. The second is `pure("-")`, which has a value at once, so it follows C1: `x` is `-`, and now a read waits for `b`, holding C2.
+
+Here it is as calls, as in step 1, but with the tray. T0 is the empty tray, and `f` is the outer arrow:
+
+```
+bind(alt(char("a"), pure("-")), f)(C0, T0)
+  is  alt(char("a"), pure("-"))(C1, T0)   where C1 = (value, tray) => f(value)(C0, tray)
+  is  pure("-")(C1, T1)                   where T1 = char("a")(C1, T0), a tray with one read
+  is  C1("-", T1)
+  is  f("-")(C0, T1)                      now x is "-"
+  is  char("b")(C2, T1)
+  is  T2, a tray with two reads
+```
+
+C1 went to both parsers. The tray went through one after the other.
 
 | Position | Token | Results | Reads waiting               |
 | -------- | ----- | ------- | --------------------------- |
@@ -412,7 +428,7 @@ After three tokens there are two results, as in chapter 1.
 
 ## A trap
 
-"The continuation is what comes back." It is the other way round: it is what lies _ahead_. If you get lost in this style, don't ask "what does this return?" Ask "who gets the value?"
+"The continuation is what comes back." It is the other way round: it is what lies _ahead_. If you get lost in this style, don't ask "what does this return?" Ask "who gets the value?" (The tray does come back. But that is the same for everybody, so it is never the interesting question.)
 
 ## Explain it
 

@@ -134,6 +134,9 @@ forest and stop there. This wasn't possible in v1.0.1, where siblings ran the bo
 - Cyclic grammars terminate: the second arrival is the forest itself, which becomes one of its own alternatives.
 - The price: the first arrival continues _before_ the alternatives are complete. A `map` or `bind` that looks inside a forest sees a partial list. So `pack` is safe when functions only store
   the forest, which is the applicative style.
+- `collect` isn't re-entrant. It keeps `entries` and `forest` in the continuation, which old states share. If an arrow calls `next` on an older state of the same parse during a step, the
+  collector forgets the forest of the outer step, and the outer step makes a second one: two results with one alternative each, instead of one with two.
+  Verified by [`pack-reentrancy.mjs`](probes/pack-reentrancy.mjs). A `Map` from collector to forest, local to `apply` like `entries`, should repair it (not tried).
 - Two property tests in `src/grammars.test.ts` check it against brute force: the exact set of derivations for non-cyclic grammars, and membership for all grammars.
 
 ## Labels

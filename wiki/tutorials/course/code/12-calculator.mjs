@@ -68,7 +68,7 @@ export const parse = (parser, input) => {
         expected: expectations(continuations)
       };
     const expected = [...new Set(array(result.errors))];
-    return { problem: "rejected", index: index - 1, expected };
+    return { problem: "rejected", index: Math.max(index - 1, 0), expected };
   };
   for (const token of input) {
     const { result, continuations } = state;
