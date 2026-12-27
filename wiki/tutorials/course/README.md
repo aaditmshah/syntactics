@@ -48,6 +48,8 @@ Then work in this folder:
 
 From chapter 7b on, snippets use three small helpers: `complete` adds `char` and `parse` to an engine, `watch` prints every state, and `array` turns a linked list into an array. They are in [`helpers.mjs`](code/helpers.mjs).
 
+**See it move.** Open [`machine/index.html`](machine/index.html) from your copy of the repository in a browser. It runs the real engine on any small grammar, and shows every desk and every sheet. It uses the pictures of chapter 5, so come back to it then.
+
 ## The map
 
 | Chapter                                             | What breaks                                          | The idea                                          |

@@ -1,5 +1,7 @@
 // Runs every claim which the course makes about its code: node check.mjs
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import vm from "node:vm";
 import * as one from "./01-list-of-successes.mjs";
 import * as two from "./02-recursion.mjs";
 import * as three from "./03-one-token-at-a-time.mjs";
@@ -14,6 +16,7 @@ import * as nine from "./09-defunctionalized.mjs";
 import * as ten from "./10-shared-entries.mjs";
 import { checkProse } from "./check-prose.mjs";
 import { array, complete } from "./helpers.mjs";
+import { copy, generate } from "./machine-engine.mjs";
 import { rule, token as tokenOf, tracker } from "./13-items.mjs";
 
 const check = (name, body) => {
@@ -405,6 +408,59 @@ check("13: the items of a step are the items of an LR(0) state", () => {
   explore("");
   assert.ok(compared > 100);
   return compared;
+});
+
+const machineEngine = await readFile(copy, "utf8");
+const machineModel = await readFile(
+  new URL("../machine/model.js", import.meta.url),
+  "utf8"
+);
+const generated = await generate();
+
+check("The machine has the engine of the library", () => {
+  assert.equal(
+    machineEngine,
+    generated,
+    "Run node machine-engine.mjs to renew the copy."
+  );
+});
+
+check("The machine shows the traces of chapters 5 and 6", () => {
+  const { observe, readGrammar } = vm.runInNewContext(
+    `${machineEngine}${machineModel}({ observe, readGrammar });`
+  );
+  const show = (card) =>
+    card === null
+      ? "result"
+      : card.body.map((s, i) => (i === card.dot ? `•${s}` : s)).join(" ");
+  const trace = (grammar, input) =>
+    observe(readGrammar(grammar), input).map((column) => [
+      column.found.map(({ rule, from }) => `${rule} ${from}`).join("; "),
+      column.desks
+        .map(({ name, cards }) => `${name}: ${cards.map(show).join("; ")}`)
+        .join("; "),
+      column.reads.map(show).join("; "),
+      column.results
+    ]);
+  assert.deepEqual(
+    [...trace("list → 1 | list , 1", "1,1")].map((row) => [...row]),
+    [
+      ["", "list: result; •list , 1", "•1", 0],
+      ["list → 1 0", "", "list •, 1", 1],
+      ["", "", "list , •1", 0],
+      ["list → list , 1 0", "", "list •, 1", 1]
+    ]
+  );
+  assert.deepEqual(
+    [...trace("bs → ε | bs b", "b")].map((row) => [...row]),
+    [
+      ["bs → ε 0", "bs: result; •bs b", "bs •b", 1],
+      ["bs → bs b 0", "", "bs •b", 1]
+    ]
+  );
+  // The grammar on which version 1.0.1 ran for ever, and one that is cyclic.
+  assert.equal(trace("A → ε | A A x", "xx").at(-1).at(-1), 2);
+  assert.throws(() => trace("a → a | x", "x"), /without a token/u);
 });
 
 await checkProse();

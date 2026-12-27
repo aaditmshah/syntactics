@@ -20,7 +20,7 @@ A parser combinator library for recursive ascent parsing. `src/parsers.js` is th
 
 ## Traps
 
-- The course quotes every line of `src/parsers.js`. `yarn test:course` fails until the chapters match an engine change.
+- The course quotes every line of `src/parsers.js`. `yarn test:course` fails until the chapters match an engine change. It also needs `node wiki/tutorials/course/code/machine-engine.mjs`, which renews the copy in the course's interactive page.
 - `yarn install` without `--ignore-scripts` turns on an interactive commit hook, which fails without a terminal. Undo it with `git config --unset core.hooksPath`.
 - Ambiguous or cyclic grammars can exhaust memory. Cap the heap and the time of any experiment.
 - `begin`/`next` returning no continuations with tokens left means trailing input: reject it. Use `parse`.

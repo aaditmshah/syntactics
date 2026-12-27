@@ -1,6 +1,6 @@
 {
   "root": true,
-  "ignorePatterns": ["bench/"],
+  "ignorePatterns": ["bench/", "wiki/tutorials/course/machine/"],
   "extends": [
     "ivory/eslint",
     "ivory/eslint-comments",

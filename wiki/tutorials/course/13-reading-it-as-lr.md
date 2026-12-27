@@ -380,6 +380,8 @@ There is a new level for every `+`. Nothing can be reduced for good before the e
 
 In two sentences: what is an item, and where is it in the engine?
 
+**See it.** [The machine](machine/index.html) prints the same items for any grammar. Choose the sums. A sheet with a dashed border can't get a value any more. Go to the last token, and look at the column of the `(`. All its sheets are dashed: nobody can come back to that position. The textbook parser has just taken that state off its stack.
+
 ## What breaks next
 
 Look again at the last exercise. After each `n`, every prefix is a complete sum. So each token finishes _all_ the levels below it. [Chapter 14](14-open-problems.md) measures what that costs, and collects the other things that are still open.

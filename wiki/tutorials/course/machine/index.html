@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>The machine</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: light-dark(#ffffff, #16181d);
+        --ink: light-dark(#1b1d22, #eceef2);
+        --soft: light-dark(#5c616b, #a4aab6);
+        --line: light-dark(#cfd3da, #3c414c);
+        --desk: light-dark(#fff1c2, #4a3c10);
+        --hit: light-dark(#0a5cff, #7eaaff);
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        padding: 16px max(16px, 3vw) 48px;
+        background: var(--bg);
+        color: var(--ink);
+        font: 16px/1.5 system-ui, sans-serif;
+      }
+      h1 {
+        margin: 0 0 4px;
+        font-size: 32px;
+        line-height: 1.1;
+      }
+      p {
+        max-width: 68ch;
+        margin: 0 0 16px;
+      }
+      form {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+        gap: 12px 24px;
+      }
+      label {
+        display: grid;
+        gap: 4px;
+        align-content: start;
+        font-size: 14px;
+      }
+      textarea,
+      input[type="text"],
+      select,
+      button {
+        width: 100%;
+        min-height: 44px;
+        padding: 8px 10px;
+        border: 1px solid var(--soft);
+        border-radius: 4px;
+        background: var(--bg);
+        color: var(--ink);
+        font: 16px/1.4 ui-monospace, monospace;
+      }
+      #steps {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 16px;
+        align-items: center;
+        margin: 20px 0 12px;
+      }
+      #steps button {
+        width: auto;
+        font-family: inherit;
+      }
+      #steps label {
+        display: flex;
+        align-items: center;
+        min-height: 44px;
+        font-size: 16px;
+      }
+      :focus-visible {
+        outline: 3px solid var(--hit);
+        outline-offset: 2px;
+      }
+      #error {
+        min-height: 1.5em;
+        margin: 8px 0 0;
+        font-weight: 600;
+      }
+      #table {
+        display: flex;
+        overflow-x: auto;
+        border-block: 1px solid var(--line);
+      }
+      section {
+        flex: 0 0 236px;
+        padding: 12px;
+        border-right: 1px solid var(--line);
+      }
+      section[aria-current] {
+        box-shadow: inset 0 4px var(--hit);
+      }
+      h2 {
+        margin: 0;
+        font: 700 26px/1.2 ui-monospace, monospace;
+      }
+      h3 {
+        margin: 14px 0 4px;
+        color: var(--soft);
+        font-size: 14px;
+        font-weight: 400;
+      }
+      ul {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        font: 14px/1.5 ui-monospace, monospace;
+      }
+      .desk {
+        margin-bottom: 8px;
+        padding: 8px;
+        border: 2px solid transparent;
+        border-radius: 4px;
+        background: var(--desk);
+      }
+      .desk.dead {
+        background: none;
+        border: 2px dashed var(--line);
+      }
+      .desk.hit {
+        border: 2px solid var(--hit);
+      }
+      .found button {
+        min-height: 44px;
+        margin-bottom: 4px;
+        font-size: 14px;
+        text-align: left;
+      }
+      .found button[aria-pressed="true"] {
+        border: 2px solid var(--hit);
+      }
+      .none,
+      small {
+        color: var(--soft);
+        font: 14px/1.4 system-ui, sans-serif;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>The machine</h1>
+    <p>
+      The real engine runs below. Each column is one position. Say what the next
+      column will hold, then uncover it. Press a rule that was found, to see the
+      desk where its value goes.
+    </p>
+    <form id="form">
+      <label
+        >Start from
+        <select id="preset"></select>
+      </label>
+      <label
+        >Grammar: names on the left, one character for each token
+        <textarea id="grammar" rows="3" spellcheck="false"></textarea>
+      </label>
+      <label
+        >Input
+        <input id="input" type="text" spellcheck="false" autocomplete="off" />
+      </label>
+    </form>
+    <p id="error" role="alert"></p>
+    <div id="steps">
+      <button id="back" type="button">Back</button>
+      <button id="forward" type="button">Next token</button>
+      <label
+        ><input id="cover" type="checkbox" checked /> Cover what comes
+        next</label
+      >
+    </div>
+    <div
+      id="table"
+      tabindex="0"
+      role="region"
+      aria-label="What happens at every position"
+    ></div>
+    <script src="engine.js"></script>
+    <script src="model.js"></script>
+    <script>
+      {
+        const presets = [
+          ["Chapter 5: a list", "list → 1 | list , 1", "1,1,1"],
+          ["Chapter 5: many trees", "s → 1 | s , s", "1,1,1,1"],
+          ["Chapter 5: two rules in a circle", "a → x | b y\nb → a z", "xzyzy"],
+          ["Chapter 6: a list that may be empty", "bs → ε | bs b", "bbb"],
+          ["Chapter 10: brackets", "s → ε | ( s ) s", "(())()"],
+          ["Chapter 13: sums", "E → T | E + T\nT → n | ( E )", "n+(n+n)"]
+        ];
+        const $ = (id) => document.getElementById(id);
+        let columns = [];
+        let now = 0;
+        let chosen = null;
+
+        const element = (tag, text, className) => {
+          const node = document.createElement(tag);
+          if (text) node.textContent = text;
+          if (className) node.className = className;
+          return node;
+        };
+        const show = ({ name, body, dot }) =>
+          [name, "→", ...body.slice(0, dot), "•", ...body.slice(dot)].join(" ");
+        const list = (items, empty) => {
+          if (items.length === 0) return element("p", empty, "none");
+          const node = element("ul");
+          for (const item of items) node.append(element("li", item));
+          return node;
+        };
+
+        const drawColumn = (column, position) => {
+          const node = element("section");
+          node.append(
+            element("h2", column.token ?? "start"),
+            element("small", `position ${position}`)
+          );
+          if (position === now) node.setAttribute("aria-current", "step");
+          if (position > now && $("cover").checked) {
+            node.append(element("p", "What will be here?", "none"));
+            return node;
+          }
+
+          node.append(element("h3", "Rules found here"));
+          if (column.found.length === 0)
+            node.append(element("p", "None", "none"));
+          const found = element("div", "", "found");
+          column.found.forEach(({ name, rule, from, times }, index) => {
+            const key = `${position}-${index}`;
+            const often = times > 1 ? `, ${times} times` : "";
+            const button = element("button", `${rule} (from ${from}${often})`);
+            button.type = "button";
+            button.id = `found-${key}`;
+            button.setAttribute("aria-pressed", chosen?.key === key);
+            button.onclick = () => {
+              chosen = chosen?.key === key ? null : { key, name, from };
+              draw();
+              $(`found-${key}`).focus();
+            };
+            found.append(button);
+          });
+          node.append(found);
+          if (column.results > 0)
+            node.append(
+              element(
+                "p",
+                column.results === 1
+                  ? "The input so far is complete."
+                  : `The input so far is complete, in ${column.results} ways.`
+              )
+            );
+
+          node.append(element("h3", "Desks opened here, and who signed"));
+          if (column.desks.length === 0)
+            node.append(element("p", "None", "none"));
+          for (const { id, name, cards } of column.desks) {
+            const alive = columns[now].alive.has(id) || position > now;
+            const desk = element("div", "", alive ? "desk" : "desk dead");
+            if (chosen?.name === name && chosen.from === position)
+              desk.classList.add("hit");
+            desk.append(
+              element("strong", name),
+              list(
+                cards.map((card) => (card ? show(card) : "it is a result")),
+                "Its values came at once. Nothing is left to wait for."
+              )
+            );
+            if (!alive && cards.length > 0)
+              desk.append(element("small", "Can't get a value any more"));
+            node.append(desk);
+          }
+
+          node.append(
+            element("h3", "Waiting for the next token"),
+            list(column.reads.map(show), "Nobody")
+          );
+          return node;
+        };
+
+        const draw = () => {
+          const { scrollLeft } = $("table");
+          $("table").replaceChildren(...columns.map(drawColumn));
+          $("table").scrollLeft = scrollLeft;
+          $("back").disabled = now === 0;
+          $("forward").disabled = now >= columns.length - 1;
+        };
+        const move = (step) => {
+          now += step;
+          chosen = null;
+          draw();
+          $("table").children[now].scrollIntoView({
+            block: "nearest",
+            inline: "nearest"
+          });
+        };
+        const run = () => {
+          const input = [...$("input").value];
+          now = 0;
+          chosen = null;
+          try {
+            columns = observe(readGrammar($("grammar").value), input);
+            const read = columns.length - 1;
+            $("error").textContent =
+              read < input.length
+                ? `Nobody waits after position ${read}, so “${input[read]}” is never read.`
+                : "";
+          } catch (error) {
+            columns = [];
+            $("error").textContent = error.message;
+          }
+          draw();
+        };
+        const load = () => {
+          const [, grammar, input] = presets[$("preset").value];
+          $("grammar").value = grammar;
+          $("input").value = input;
+          run();
+        };
+
+        presets.forEach(([name], index) =>
+          $("preset").append(new Option(name, index))
+        );
+        $("preset").onchange = load;
+        $("grammar").oninput = run;
+        $("input").oninput = run;
+        $("cover").onchange = draw;
+        $("back").onclick = () => move(-1);
+        $("forward").onclick = () => move(1);
+        $("form").onsubmit = (event) => event.preventDefault();
+        load();
+      }
+    </script>
+  </body>
+</html>

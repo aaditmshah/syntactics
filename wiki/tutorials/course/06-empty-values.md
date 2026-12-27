@@ -276,6 +276,8 @@ Everything that is changed is changed _before_ the step ends. When the driver ge
 
 There is a crack in this design, and we would rather show it than hide it. When the early values are given out, the desk has already been cleared. What if a consumer, on receiving an early value, comes to the _same desk_ again, at the same position? It is free, so a second search starts. With the grammar `A → ε | A A x` that goes on for ever. The library had this flaw up to version 1.0.1, and in it. You will find the cause in [chapter 10](10-shared-entries.md), and remove it.
 
+**See it.** In [the machine](machine/index.html), choose the list that may be empty, and swap its two rules. The found rules and the sheet stay the same. That's what this chapter was for.
+
 ## Explain it
 
 In two sentences: why must an early value wait?

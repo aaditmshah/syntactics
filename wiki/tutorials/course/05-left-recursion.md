@@ -211,6 +211,8 @@ after 1   results ["((1,1),1)"], reads waiting 1
 
 </details>
 
+**See it.** Open [`machine/index.html`](machine/index.html) in a browser. It starts with the list from above. Before you press _Next token_, say which rules will be found, and who will wait. Then press one of the rules that were found: the desk where its value goes lights up. For `list` it's always the desk at the start.
+
 ## Where the picture is wrong
 
 A sign-up sheet in a real office is used once. You get your thing, and you are crossed off. Ours is never used up. C1 received three lists above, one after the other. A consumer is told about _every_ value, for as long as the parse goes on.
