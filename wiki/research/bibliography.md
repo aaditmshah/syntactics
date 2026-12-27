@@ -219,6 +219,11 @@ tree-sitter documentation, "The Grammar DSL". <https://tree-sitter.github.io/tre
 - **Nederhof 1993.** Mark-Jan Nederhof. "Generalized Left-Corner Parsing". _EACL 1993_. <https://aclanthology.org/E93-1036>.
   Credits Rosenkrantz and Lewis (1970) with the first formal definition of left-corner parsing. **Access:** read abstract/secondary source.
 
+## Parser combinators
+
+- **Wadler 1985.** Philip Wadler. "How to Replace Failure by a List of Successes". _FPCA 1985_, LNCS 201, 113–128. The representation with which the course starts: a parser
+  returns every result in a list, and the empty list means failure. **Access:** recalled, not verified, including the page numbers.
+
 ## Program transformation
 
 - **Reynolds 1972.** John C. Reynolds. "Definitional Interpreters for Higher-Order Programming Languages". _ACM Annual Conference_, 717–740. DOI 10.1145/800194.805852.
