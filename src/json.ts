@@ -1,5 +1,6 @@
+import { parse } from "./driver";
 import type { Parser } from "./parsers";
-import { pure, map, alt, fail, read, fix, begin, next } from "./parsers";
+import { pure, map, alt, fail, read, fix } from "./parsers";
 
 interface ParseError {
   expected: string;
@@ -180,17 +181,6 @@ const { element } = fix<string, ParseError, JSONLanguage>({
     )
 });
 
-const parseJSON = (input: string) => {
-  let state = begin(element);
-
-  for (const char of input) {
-    const { result, continuations } = state;
-    /* istanbul ignore if */
-    if (continuations === null) return result;
-    state = next(continuations, char);
-  }
-
-  return state.result;
-};
+const parseJSON = (input: string) => parse(element, input);
 
 export { parseJSON };
