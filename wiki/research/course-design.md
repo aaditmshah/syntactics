@@ -3,6 +3,36 @@
 > Status: design, 2026-12-27. The evidence is in [how-people-learn.md](how-people-learn.md). The facts about the engine are in
 > [engine-notes.md](engine-notes.md).
 > Audience: whoever writes the chapters. Answers and spoilers are included.
+> **The course is written:** [start here](../tutorials/course/README.md). Where it departs from this design, [the next section](#where-the-written-course-departs-from-this-design) says so and why.
+> The rest of the page is the original design.
+
+## Where the written course departs from this design
+
+The files in [`code`](../tutorials/course/code) came after this design, and their order became the backbone of the course.
+
+| Written chapter                 | Chapter of this design | What changed, and why                                                                                                        |
+| ------------------------------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| 0. Grammars                     | none                   | New. A reader without parsing theory needs the words, and a grammar has to be played by hand once                            |
+| 1. A list of successes          | 1 and 2                | Merged. First-match choice is shown as the failure, and never becomes an engine of its own                                   |
+| 2. Recursion                    | 6 and half of 7        | Earlier. The crash is seen in the simplest engine, and motivates chapters 3 to 5                                             |
+| 3. One token at a time          | 3 and 4                | New step: a parser as `{ values, reads }`. Streaming and continuations are now two ideas in two chapters                     |
+| 4. Continuations                | 3 and 4                | The failure is repeated work in nested `bind`s, which can be counted. Undo moved to chapter 3                                |
+| 5, 6, 7                         | 7, 8, 9                | As designed                                                                                                                  |
+| 7b. Errors                      | 5                      | Later, as an interlude. Errors aren't needed for the algorithm, but the state must have the library's shape before chapter 8 |
+| 8. The next branch              | 10                     | No trampoline of closures. `morphism` alone makes things worse, and chapter 9 cures it                                       |
+| 9. Functions into data          | 11                     | Also has the loop. It quotes every line of v1.0.1                                                                            |
+| 10. Shared entries, 11. Packing | none                   | New. The library changed after this design. So did `A → A A a \| ε`, which now works                                         |
+| 12. A real parser               | 12                     | The driver, labels and a calculator                                                                                          |
+| 13. Reading it as LR            | 12                     | A chapter of its own, with a tool that prints items                                                                          |
+| 14. Open problems               | none                   | New: what is still slow or unsafe, and what is not new about the library                                                     |
+
+Other departures:
+
+- **Rule 7, one drawing.** Every chapter has a trace table, but the columns differ more than planned. Position 0 needs an event table (chapters 5 to 7), and the loop needs a table of turns (chapters 9 and 10).
+- **One picture was added:** an office with cards, desks and sign-up sheets. Its limits are stated where they matter.
+- **Rule 6** is enforced by [`check-prose.mjs`](../tutorials/course/code/check-prose.mjs). It runs every snippet, compares the output, checks that quoted code is in the file, and that all lines of both engines are quoted.
+- **The checkpoint** (same trace as v1.0.1 on random grammars) is in `check.mjs`: chapters 7b, 8 and 9 agree on the whole history, and the other neighbours on the results.
+- **No real reader has tried it.** The [open questions](#open-questions) still stand.
 
 **The learner** is comfortable with JavaScript closures, recursion and arrays. We assume no parsing theory, no continuations and no monads.
 
