@@ -13,6 +13,7 @@ import * as nine from "./09-defunctionalized.mjs";
 import * as ten from "./10-shared-entries.mjs";
 import { checkProse } from "./check-prose.mjs";
 import { array, complete } from "./helpers.mjs";
+import { rule, token as tokenOf, tracker } from "./13-items.mjs";
 
 const check = (name, body) => {
   const count = body();
@@ -284,6 +285,96 @@ for (const [first, second] of [
 
 check("9 and 10: the same results, possibly in another order", () => {
   return compare(9, 10, (state) => values(state).sort());
+});
+
+// A textbook LR(0) parser for the grammar of chapter 13. It needs no lookahead,
+// because the only state with a choice is the one which accepts.
+const productions = [
+  ["E", ["T"]],
+  ["E", ["E", "+", "T"]],
+  ["T", ["n"]],
+  ["T", ["(", "E", ")"]]
+];
+
+const closure = (kernel) => {
+  const items = [...kernel];
+  for (const [index, dot] of items) {
+    const symbol = productions[index][1][dot];
+    for (const [other, [name]] of productions.entries())
+      if (name === symbol && !items.some(([i, d]) => i === other && d === 0))
+        items.push([other, 0]);
+  }
+  return items;
+};
+
+const goto = (items, symbol) =>
+  closure(
+    items
+      .filter(([index, dot]) => productions[index][1][dot] === symbol)
+      .map(([index, dot]) => [index, dot + 1])
+  );
+
+const complete0 = ([index, dot]) => dot === productions[index][1].length;
+
+const print = ([index, dot]) => {
+  const [name, body] = productions[index];
+  return [`${name} →`, ...body.slice(0, dot), "•", ...body.slice(dot)].join(
+    " "
+  );
+};
+
+const textbook = (stack, symbol) => {
+  let states = [...stack, goto(stack.at(-1), symbol)];
+  for (;;) {
+    const done = states.at(-1).find(complete0);
+    if (done === undefined) return states;
+    const [name, body] = productions[done[0]];
+    states = states.slice(0, -body.length);
+    states.push(goto(states.at(-1), name));
+  }
+};
+
+check("13: the items of a step are the items of an LR(0) state", () => {
+  const { alt, begin, fix, next } = ten;
+  const first = (value) => value;
+  const { e } = fix({
+    e: ({ e, t }) =>
+      alt(
+        rule("E", "T", first, t),
+        rule("E", "E + T", first, e, tokenOf("+"), t)
+      ),
+    t: ({ e }) =>
+      alt(
+        rule("T", "n", first, tokenOf("n")),
+        rule("T", "( E )", first, tokenOf("("), e, tokenOf(")"))
+      )
+  });
+  let compared = 0;
+  const explore = (input) => {
+    let state = begin(e);
+    let stack = [
+      closure([
+        [0, 0],
+        [1, 0]
+      ])
+    ];
+    const track = tracker();
+    track(state, 0);
+    for (const [index, symbol] of [...input].entries()) {
+      state = next(state.continuations, symbol);
+      if (state.continuations === null) return;
+      stack = textbook(stack, symbol);
+      const [{ position, items }] = track(state, index + 1);
+      assert.equal(position, index + 1);
+      assert.deepEqual([...items].sort(), stack.at(-1).map(print).sort());
+    }
+    compared += 1;
+    if (input.length < 7)
+      for (const symbol of "n+()") explore(`${input}${symbol}`);
+  };
+  explore("");
+  assert.ok(compared > 100);
+  return compared;
 });
 
 await checkProse();

@@ -59,7 +59,9 @@ const checkLink = (found, page, target) => {
 };
 
 const checkLinks = async (page, text) => {
-  const prose = text.replaceAll(/```.*?```/gsu, "");
+  const prose = text
+    .replaceAll(/```.*?```/gsu, "")
+    .replaceAll(/`[^`\n]*`/gu, "code");
   for (const [, target] of prose.matchAll(/\]\((?!https?:)([^)]+)\)/gu)) {
     const url = new URL(target, page);
     const { hash } = url;
@@ -144,12 +146,17 @@ export const checkProse = async () => {
   if (existsSync(glossary))
     await checkLinks(glossary, String(await readFile(glossary)));
 
-  const engine = "../../../research/probes/engine-v1.0.1.mjs";
-  if (pages.some((name) => name.startsWith("09-"))) {
-    const covered = quotes.get(new URL(engine, code).href) ?? [];
-    assert.equal(await unread(engine, covered), "", "chapter 9: unread lines");
-    console.log("ok - chapter 9 quotes every line of v1.0.1");
-  }
+  // Chapter 9 promises that it shows all of v1.0.1, and chapter 12 that every
+  // line of the library of today has been shown.
+  const quotesOf = (path) => quotes.get(new URL(path, code).href) ?? [];
+  const old = "../../../research/probes/engine-v1.0.1.mjs";
+  const today = "../../../../src/parsers.js";
+  assert.equal(await unread(old, quotesOf(old)), "", "v1.0.1: unread lines");
+  console.log("ok - the course quotes every line of v1.0.1");
+  const shown = [...quotesOf(today), ...quotesOf(old)].join("\n");
+  for (const line of String(await readFile(new URL(today, code))).split("\n"))
+    assert.ok(shown.includes(squeeze(line)), `parsers.js: unread line ${line}`);
+  console.log("ok - the course quotes every line of src/parsers.js");
 };
 
 if (process.argv[1]?.endsWith("check-prose.mjs")) await checkProse();
