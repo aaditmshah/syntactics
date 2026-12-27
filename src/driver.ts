@@ -1,0 +1,178 @@
+import type { Parser, Parsers, ParseState } from "./parsers";
+import { begin, next } from "./parsers";
+
+interface ParseSuccess<R> {
+  success: true;
+  /** Every result. There's more than one if the input is ambiguous. */
+  values: [R, ...R[]];
+}
+
+interface ParseFailure<E> {
+  success: false;
+  /**
+   * - `rejected`: the token at `index` can't continue any parse.
+   * - `trailing`: the input was complete before the token at `index`.
+   * - `incomplete`: the input ended at `index`, but more tokens were needed.
+   */
+  reason: "incomplete" | "rejected" | "trailing";
+  /** The number of tokens which were accepted. */
+  index: number;
+  /** Why each alternative rejected the token. Empty unless `rejected`. */
+  errors: E[];
+}
+
+type ParseOutcome<E, R> = ParseFailure<E> | ParseSuccess<R>;
+
+interface List<A> {
+  head: A;
+  tail: List<A> | null;
+}
+
+const toArray = <A>(list: List<A> | null): A[] => {
+  const array: A[] = [];
+  for (let rest = list; rest !== null; rest = rest.tail) array.push(rest.head);
+  return array;
+};
+
+/** Parses all the tokens. It never ignores trailing tokens. */
+const parse = <T, E, R>(
+  parser: Parser<T, E, R>,
+  tokens: Iterable<T>
+): ParseOutcome<E, R> => {
+  let state = begin(parser);
+  let index = 0;
+
+  for (const token of tokens) {
+    const { result, continuations } = state;
+    if (continuations === null)
+      return result.success
+        ? { success: false, reason: "trailing", index, errors: [] }
+        : {
+            success: false,
+            reason: "rejected",
+            index: Math.max(index - 1, 0),
+            errors: toArray(result.errors)
+          };
+    state = next(continuations, token);
+    index += 1;
+  }
+
+  const { result, continuations } = state;
+  if (result.success) {
+    const { head, tail } = result.values;
+    return { success: true, values: [head, ...toArray(tail)] };
+  }
+  return continuations === null
+    ? {
+        success: false,
+        reason: "rejected",
+        index: Math.max(index - 1, 0),
+        errors: toArray(result.errors)
+      }
+    : { success: false, reason: "incomplete", index, errors: [] };
+};
+
+interface Token<A> {
+  value: A;
+  /** The offset of the first UTF-16 code unit of the token. */
+  start: number;
+  /** The offset after the last UTF-16 code unit of the token. */
+  end: number;
+}
+
+type TokenizeOutcome<A> =
+  | { success: false; index: number; tokens: Token<A>[] }
+  | { success: true; tokens: Token<A>[] };
+
+interface Match<A> {
+  value: A;
+  end: number;
+}
+
+// Runs all the rules in parallel until none of them can continue.
+const longestMatch = <E, A>(
+  initial: ParseState<string, E, A>["continuations"][],
+  input: string,
+  start: number
+): Match<A> | null => {
+  let threads = initial;
+  let match: Match<A> | null = null;
+  let matched = start;
+  let index = start;
+
+  while (index < input.length && threads.some((thread) => thread !== null)) {
+    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- in bounds
+    const char = String.fromCodePoint(input.codePointAt(index)!);
+    index += char.length;
+    const survivors: typeof threads = [];
+    for (const thread of threads) {
+      if (thread === null) continue;
+      const { result, continuations } = next(thread, char);
+      if (result.success && matched < index) {
+        match = { value: result.values.head, end: index };
+        matched = index;
+      }
+      survivors.push(continuations);
+    }
+    threads = survivors;
+  }
+
+  return match;
+};
+
+/**
+ * Splits text into tokens using maximal munch, i.e. the longest match wins. When
+ * several rules match the same text, the rule which comes first wins. A `null`
+ * or `undefined` value, e.g. for whitespace, is matched but not returned.
+ */
+const tokenize = <E, A extends unknown[]>(
+  rules: [...Parsers<string, E, A>],
+  input: string
+): TokenizeOutcome<NonNullable<A[number]>> => {
+  const initial = rules.map(
+    (rule: Parser<string, E, A[number]>) => begin(rule).continuations
+  );
+  const tokens: Token<NonNullable<A[number]>>[] = [];
+  let start = 0;
+
+  while (start < input.length) {
+    const match = longestMatch(initial, input, start);
+    if (match === null) return { success: false, index: start, tokens };
+    const { value, end } = match;
+    if (value !== null && value !== undefined)
+      tokens.push({ value, start, end });
+    start = end;
+  }
+
+  return { success: true, tokens };
+};
+
+interface Position {
+  /** The line number, starting from 1. */
+  line: number;
+  /** The column number in UTF-16 code units, starting from 1. */
+  column: number;
+}
+
+/** Converts an offset into a line and a column. */
+const locate = (input: string, offset: number): Position => {
+  let line = 1;
+  let start = 0;
+  for (;;) {
+    const newline = input.indexOf("\n", start);
+    if (newline === -1 || newline >= offset)
+      return { line, column: offset - start + 1 };
+    line += 1;
+    start = newline + 1;
+  }
+};
+
+export type {
+  ParseSuccess,
+  ParseFailure,
+  ParseOutcome,
+  Token,
+  TokenizeOutcome,
+  Position
+};
+export { parse, tokenize, locate };
