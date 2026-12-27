@@ -1,6 +1,6 @@
 # Review of the course
 
-> Status: 2026-12-27. Every line of chapters 0 to 14 and of the glossary was read twice, once as a learner and once as a sceptic, against `src/parsers.js` and v1.0.1.
+> Status: 2026-12-27. Every line of chapters 0 to 14 and of the glossary was read in one full pass, asking the learner's and the sceptic's questions together. The doubtful places were read again and run, against `src/parsers.js` and v1.0.1.
 > The reviewer is a language model that had not written the course. That is no substitute for a real beginner. **Run** means that code was run for this review.
 > All the fixes below are in the pages.
 
@@ -55,4 +55,4 @@ The traces of chapters 0, 1, 3, 5, 9, 10 and 13 are right. So is the argument of
 
 - No beginner has read it.
 - Chapter 9 is still the longest by far. A real reader should decide whether to split it after step 3.
-- The dates and authors in chapter 14 were compared with [prior art](../prior-art.md), and not with the papers.
+- The dates and authors in chapter 14 were compared with the [bibliography](../bibliography.md), and not with the papers.
