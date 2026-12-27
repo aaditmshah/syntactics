@@ -8,9 +8,8 @@ What each source contributes to understanding _this_ library, and how much of it
 - _read abstract/secondary source_: an abstract, a search-engine extract, documentation, or parts of a source file. This is not the same as having read the paper.
 - _recalled, not verified_: general knowledge. Check it before relying on it.
 
-**No paper on this page was read in full.** Nearly every host that serves papers was unreachable when this was written
-(2026-12-27). Web pages were read through a tool that returns extracts, not the raw page. Statements about the
-inside of a paper are therefore labelled as recalled unless an extract supported them. See [Awaiting access](#awaiting-access).
+**One paper was read in full: LogicT.** The Wikipedia articles which the README links were opened too. When the rest of this page was written (2026-12-27), nearly every host that serves papers was unreachable, and web pages were read
+through a tool that returns extracts. Statements about the inside of those papers are labelled as recalled unless an extract supported them. See [Awaiting access](#awaiting-access).
 
 ## Cited by the README
 
@@ -34,13 +33,24 @@ takes its continuation, and a merge function advances two processes together.
 
 Oleg Kiselyov, Chung-chieh Shan, Daniel P. Friedman, Amr Sabry. "Backtracking, Interleaving, and Terminating Monad Transformers".
 _ICFP 2005_, _SIGPLAN Notices_ 40(9), 192–203. Indexes give two DOIs, 10.1145/1086365.1086390 (proceedings) and 10.1145/1090189.1086390 (Notices).
-<https://experts.mcmaster.ca/display/publication2170026>. The README links a copy on okmij.org.
+<https://okmij.org/ftp/papers/LogicT.pdf>
 
-- **Contributes:** the two-continuation representation of nondeterminism. The abstract says one of its implementations uses success and failure
-  continuations. `continuation` and `morphism` in `apply` have the same shape.
-- **Difference:** in a backtracking monad the second continuation means "try this if you need another answer". Here `morphism` _always_ runs,
-  because every branch must reach the next token. It is a "rest of this step" continuation rather than a failure continuation.
-- **Access:** read abstract/secondary source.
+- **Contributes:** the representation used by `apply`. Section 5.1 defines a computation as a function of a success continuation `sk` and a failure continuation `fk`, for any type of answer: `mplus m1 m2` is `λsk fk → m1 sk (m2 sk fk)`, and `mzero` is
+  `λ_ fk → fk`. Our `alt` and `fail` are the same functions, defunctionalized. `continuation` is `sk`, and `morphism` is `fk`.
+- **Run:** with the paper's four definitions unchanged, and an answer of type `State => State`, adding `read` and a driver gives this library without `fix` and `pack`. On 20,000 random parsers the results and the number of waiting reads agree after every token ([probe](probes/logict.mjs)).
+- **Difference:** the use, not the representation. In the paper a second answer is computed when it's asked for. Our outermost success continuation and our `read` always go on with `fk`, so every branch runs in every step.
+- **Does not contribute:** parsing, or avoiding backtracking. The paper is about backtracking: fair choice, cut, and `msplit`. "Without backtracking" comes from Claessen.
+- **Access:** read in full.
+
+### The linked Wikipedia articles
+
+Opened on 2026-12-27: _Recursive ascent parser_ in full, most of _Left recursion_, and the relevant passages of _Context-free language_, _Context-sensitive language_, _Online algorithm_, _Applicative functor_, _Monad_ and _Parametric polymorphism_.
+
+- **Recursive ascent parser** says that each function of such a parser is one state of an LR automaton. It credits Pennello (1986) with the first description. That is the definition which our [landscape page](../explanation/parsing-landscape.md#is-it-recursive-ascent) tests the library against. It confirms the antithesis there.
+- **Left recursion** names Frost and Hafiz as earlier work on combinators with left recursion and compact forests for ambiguity.
+- **Online algorithm** defines the term as we use it: the input is processed piece by piece, in order, without having all of it at the start.
+- Nothing in the others contradicts the README.
+- **Access:** read (an encyclopedia, so a secondary source for everything it reports).
 
 ## Left recursion through continuations
 
@@ -236,14 +246,6 @@ tree-sitter documentation, "The Grammar DSL". <https://tree-sitter.github.io/tre
   <https://researchr.org/publication/GanzFW99/bibtex>. **Access:** citation found; contents recalled, not verified.
 
 ## Awaiting access
-
-Not attempted, because the environment's network policy blocks them:
-
-- **okmij.org**: the LogicT PDF the README links. Check how close its two-continuation implementation is to `apply`, and which claims the README's words
-  "efficient strategy" can rest on.
-- **en.wikipedia.org**: the README's links (recursive ascent, left recursion, context-free and context-sensitive languages). Check that the recursive ascent article's
-  definition matches the one used here.
-- **worrydream.com**: check whether it hosts anything the project's brief relies on. Nothing on this page depends on it.
 
 Tried once and refused:
 

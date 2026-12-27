@@ -95,7 +95,7 @@ The earlier version of this page called Earley and GLL its nearest neighbours, "
 versions of LR also replace the stack with continuations: Sperber and Thiemann describe a CPS version, and Hinze and Paterson represent each parallel alternative as a continuation. Leermakers' recursive ascent is nondeterministic as well, so
 following several branches is no objection.
 
-**Antithesis: no.** Recursive ascent has a definition: the mutually recursive functions are the _states of an LR automaton_. Here the mutually recursive things, the members of `fix`, are _nonterminals_, as in recursive descent. No LR state is ever built.
+**Antithesis: no.** Recursive ascent has a definition: the mutually recursive functions are the _states of an LR automaton_. [The article which the README links](https://en.wikipedia.org/wiki/Recursive_ascent_parser) says so too. Here the mutually recursive things, the members of `fix`, are _nonterminals_, as in recursive descent. No LR state is ever built.
 Rules are also expanded from the top: `begin` starts at the start symbol and works downward. And the prior work with the same central mechanism calls itself something else: memoised top-down parsing (Johnson) or Earley parsing (Fredriksson).
 The present engine strengthens this objection: expanding each nonterminal once per position is what Earley's algorithm does, and it builds no LR state either.
 

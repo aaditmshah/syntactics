@@ -205,7 +205,8 @@ console.log(state.values, state.waiting.length); // [ 'ac' ] 0
 
 Both branches read `a` once, together. Nothing was read twice, so there was no backtracking.
 
-`m` looks like the failure continuation of a backtracking monad such as LogicT's, but it always runs, whether the branch succeeded, failed or suspended.
+`m` is the failure continuation of [LogicT](../research/bibliography.md#kiselyov-shan-friedman-and-sabry-2005-logict), where `alt` and `fail` have the same definitions. What differs is the use. In a search, the failure continuation runs if another answer is needed. Here it always runs, whether the branch
+succeeded, failed or suspended.
 
 ## 6. From here to `src/parsers.js`
 
