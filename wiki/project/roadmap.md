@@ -33,6 +33,7 @@ wrong, and explained well enough that anyone can rebuild it.
 | `parseTolerantly`                      | error recovery, a planned feature                                                                           |
 | `createSession`                        | re-parse from a checkpoint after an edit                                                                    |
 | `utf8Character`                        | parsing UTF-8 bytes, a planned feature                                                                      |
+| Labels for `read` and `expectations`   | says what could come next, before a wrong token arrives                                                     |
 | Type inference for `map`               | callers had to write the types                                                                              |
 | `exports` map and a package test       | named imports crashed in Node ES modules                                                                    |
 
@@ -42,8 +43,8 @@ wrong, and explained well enough that anyone can rebuild it.
 2. **Pack ambiguity.** Merge values which complete the same nonterminal over the same span. Turns exponential enumeration into polynomial work.
 3. **Shorten completion chains** (Leo 1991), so that right recursion is linear.
 4. **Detect cyclic grammars**, or at least stop with a clear error.
-5. **Recovery by insertion**, once 1 exists.
-6. **Trust**: `SECURITY.md`, npm provenance, a supported Node version, newer CI. See [enterprise readiness](enterprise-readiness.md).
+5. **Recovery by insertion**, using the labels.
+6. **Trust**: npm provenance, trusted publishing, pinned actions, and turning on private vulnerability reporting on GitHub (owner only). See [enterprise readiness](enterprise-readiness.md).
 
 ## Principles for choosing
 
