@@ -51,7 +51,8 @@ describe("xml", () => {
       success: false,
       reason: "rejected",
       index: 8,
-      errors: [{ expected: '"</b"', received: "a" }]
+      errors: [{ expected: '"</b"', received: "a" }],
+      expected: []
     });
     expect(parseXML("<ab></a>")).toMatchObject({
       reason: "rejected",
@@ -111,9 +112,13 @@ describe("xml", () => {
   });
 
   it("should need exactly one root element", () => {
-    expect.assertions(3);
+    expect.assertions(4);
     expect(parseXML("")).toMatchObject({ reason: "incomplete" });
-    expect(parseXML("<a>")).toMatchObject({ reason: "incomplete" });
+    expect(parseXML("<a><b>")).toMatchObject({ reason: "incomplete" });
+    expect(parseXML("<a><b>")).toHaveProperty(
+      "expected",
+      expect.arrayContaining(['"</b"'])
+    );
     expect(parseXML("<a/><b/>")).toMatchObject({ reason: "rejected" });
   });
 });

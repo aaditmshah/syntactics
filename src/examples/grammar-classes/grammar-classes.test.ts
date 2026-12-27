@@ -6,10 +6,12 @@ import {
   brackets,
   closers,
   copy,
+  countParses,
   danglingElse,
   difference,
   hidden,
   nearestElse,
+  packedElse,
   palindrome,
   rules,
   statement
@@ -236,6 +238,34 @@ describe("ambiguous: dangling else", () => {
         tokens("if", "other", "else", "other", "else", "other")
       )
     ).toMatchObject({ reason: "trailing", index: 4 });
+  });
+
+  it("should pack all the parses into one result", () => {
+    expect.assertions(1);
+    const inputs = sequences(tokens("if", "else", "other"), 7);
+    expect(
+      inputs.map((input) =>
+        results(packedElse, input).map((forest) => countParses(forest))
+      )
+    ).toStrictEqual(
+      inputs.map((input) => {
+        const { length } = results(danglingElse, input);
+        return [BigInt(length)].filter((count) => count > 0n);
+      })
+    );
+  });
+
+  it("should count parses which can't be listed", () => {
+    expect.assertions(1);
+    // Any 20 of the 40 ifs can have an else, so there are 40 choose 20 parses.
+    const input = [
+      ...Array.from({ length: 40 }, () => tokens("if")),
+      tokens("other"),
+      ...Array.from({ length: 20 }, () => tokens("else", "other"))
+    ].flat();
+    expect(
+      results(packedElse, input).map((forest) => countParses(forest))
+    ).toStrictEqual([137_846_528_820n]);
   });
 
   it("should have an unambiguous grammar", () => {

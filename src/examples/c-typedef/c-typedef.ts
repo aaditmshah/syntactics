@@ -352,7 +352,8 @@ const parseC = (input: string): COutcome => {
       success: false,
       reason: "rejected",
       index: lexed.index,
-      errors: []
+      errors: [],
+      expected: []
     };
   const { tokens } = lexed;
   const outcome = parse(

@@ -1,7 +1,7 @@
 import type { Expected } from "../../combinators";
 import { fold, oneOf, satisfy, text } from "../../combinators";
-import type { Parser } from "../../parsers";
-import { alt, bind, fix, map, pure } from "../../parsers";
+import type { Forest, Parser } from "../../parsers";
+import { alt, bind, fix, map, pack, pure } from "../../parsers";
 
 // One small grammar for each class. LL(k) and LR(k) are properties of grammars.
 // A comment says so when it's about the language, i.e. about all its grammars.
@@ -214,6 +214,61 @@ const { danglingElse } = fix<
     )
 });
 
+type PackedIf = Forest<
+  "other" | { consequent: PackedIf; alternate: PackedIf | null }
+>;
+
+/**
+ * The same grammar as `danglingElse`, but `pack` keeps the parses of the same
+ * tokens in one forest. It's still ambiguous. However, there's only one result.
+ */
+const { packedElse } = fix<
+  Keyword,
+  Expected<Keyword>,
+  { packedElse: PackedIf }
+>({
+  packedElse: ({ packedElse }) =>
+    pack(
+      alt<Keyword, Expected<Keyword>, PackedIf["alternatives"][number]>(
+        map((_) => "other", keyword("other")),
+        map(
+          (_, consequent) => ({ consequent, alternate: null }),
+          keyword("if"),
+          packedElse
+        ),
+        map(
+          (_1, consequent, _2, alternate) => ({ consequent, alternate }),
+          keyword("if"),
+          packedElse,
+          keyword("else"),
+          packedElse
+        )
+      )
+    )
+});
+
+/**
+ * Counts the parses in a forest without listing them. Shared forests are counted
+ * once. Only use it after parsing, because a forest grows during parsing.
+ */
+const countParses = (root: PackedIf): bigint => {
+  const counts = new Map<PackedIf, bigint>();
+  const count = (forest: PackedIf): bigint => {
+    const known = counts.get(forest);
+    if (known !== undefined) return known;
+    let total = 0n;
+    for (const tree of forest.alternatives)
+      total +=
+        tree === "other"
+          ? 1n
+          : count(tree.consequent) *
+            (tree.alternate === null ? 1n : count(tree.alternate));
+    counts.set(forest, total);
+    return total;
+  };
+  return count(root);
+};
+
 /**
  * The same language as `danglingElse`, but unambiguous and LR(1).
  *
@@ -299,7 +354,7 @@ const copy: CharParser<string> = bind(
   text
 );
 
-export type { Statement, Closer, Rule, Keyword };
+export type { Statement, Closer, Rule, Keyword, PackedIf };
 export {
   brackets,
   statement,
@@ -308,6 +363,8 @@ export {
   rules,
   palindrome,
   danglingElse,
+  packedElse,
+  countParses,
   nearestElse,
   hidden,
   repeat,
