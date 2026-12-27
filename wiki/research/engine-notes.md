@@ -106,8 +106,8 @@ Points 2 (non-cyclic divergence), 4 and 8 have one cause: the consumer list was 
 - Any later entry in the same step: join the list, and be handed the empty values already produced (`values`).
 - `reduce` receives a value: remember it if still in the same step, then pass it to all consumers.
 
-There are no scopes to clone, no `rec`/`tie` and no patching: a nonterminal's identity is its one parser object. When the step ends, the map
-is dropped and the entries can never change again, so states are persistent even after an exception.
+There are no scopes to clone, no `rec`/`tie` and no patching: a nonterminal's identity is its one parser object. When the step ends, nothing
+adds to the map and the entries can never change again, so states are persistent even after an exception.
 
 This is Johnson's (1995) memoised continuation-passing recogniser, applied per position, and it is closer to a true LR closure: a nonterminal is expanded once per
 position whoever asks. See [prior art](prior-art.md).
@@ -134,6 +134,7 @@ forest and stop there. This wasn't possible in v1.0.1, where siblings ran the bo
 - Cyclic grammars terminate: the second arrival is the forest itself, which becomes one of its own alternatives.
 - The price: the first arrival continues _before_ the alternatives are complete. A `map` or `bind` that looks inside a forest sees a partial list. So `pack` is safe when functions only store
   the forest, which is the applicative style.
+- **Known defect**: an arrow which resumes an older state _during_ a step can split a forest in two. See the [code review](reviews/code-review.md) for the reproduction and the fix.
 - Two property tests in `src/grammars.test.ts` check it against brute force: the exact set of derivations for non-cyclic grammars, and membership for all grammars.
 
 ## Labels

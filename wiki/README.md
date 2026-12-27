@@ -16,7 +16,7 @@ Everything we know about this library: how it works, why, how to rebuild it, and
 
 - **Research**: [engine notes](research/engine-notes.md) (read these before changing the engine), [prior art](research/prior-art.md), [bibliography](research/bibliography.md),
   [rivals](research/rivals.md), [what to borrow](research/what-to-borrow.md), [performance profile](research/performance-profile.md), [how people learn](research/how-people-learn.md),
-  [course design](research/course-design.md), and runnable [probes](research/probes/).
+  [course design](research/course-design.md), [code review](research/reviews/code-review.md), and runnable [probes](research/probes/).
 - **Project**: [the brief](project/original-brief.md), [roadmap](project/roadmap.md), [enterprise readiness](project/enterprise-readiness.md), and friction logs from using the library
   ([languages](project/friction-languages.md), [grammars](project/friction-grammars.md)).
 - **Blog**: [The list that closed too early](blog/the-list-that-closed-too-early.md), [Climbing the Chomsky hierarchy](blog/climbing-the-chomsky-hierarchy.md).
