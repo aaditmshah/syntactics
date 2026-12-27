@@ -288,4 +288,8 @@ In two sentences: why does `right` stop, when `left` doesn't?
 
 ## What breaks next
 
-We need a parser that notices "I am here again, at the same place". But this parser doesn't know what a place is. It has a piece of text, and it can look at all of it whenever it likes. In [chapter 3](03-one-token-at-a-time.md) we take the text away from it.
+We need a parser that notices "I am here again, at the same place". Noticing is the easy half: it is the same rule, and the same rest of the text. But what should the second `left` _return_? It has to give all its answers at once, and nobody has found them yet. An empty list would be a lie. It would like to say "tell me later", and a function that returns a list can't say that.
+
+(You could begin with the lie, run the rule again with the answers it found, and repeat until there is nothing new. Some parsers do that. They need the whole text in front of them.)
+
+So we need parsers that can wait. In [chapter 3](03-one-token-at-a-time.md) they learn to wait for a token, for a reason of its own. In chapter 5 they will wait for each other.
