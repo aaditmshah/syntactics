@@ -204,6 +204,7 @@ const parseSource = <A>(
 };
 
 export type {
+  Kind,
   Lexeme,
   Span,
   SourceToken,
