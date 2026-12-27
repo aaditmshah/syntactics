@@ -119,6 +119,9 @@ From `npm run growth`: the median milliseconds of one run, without interleaving.
 - **The grammars aren't identical**, because the classes aren't. The general parsers use left recursion, and so does Ohm for arithmetic. The others use repetition and fold from the left. All of them accept the test inputs with the same values.
 - The general parsers copy arrays and objects while building them, as `src/json.ts` does, because parses can share them. The deterministic ones don't need to.
 - **Arcsecond 5's `regex` copies the whole remaining input on every call** (read in its source), which is quadratic. So its grammar reads single characters. That is kinder to it, but it isn't how most people would write it.
+- **Ohm can overflow the stack.** Evaluating its left-recursive tree of 64 thousand characters sometimes exceeded Node's default stack. Hence, every contender now runs with `--stack-size=3900`.
+  The tables above are from before that change, from runs in which Ohm didn't overflow. A fourth run with the flag, on a quieter machine, gave the same ranking of the libraries and nearly the same ratios
+  (Chevrotain 74 times faster on JSON, Nearley 1.4 times, both at 8 thousand characters).
 - Ohm builds a syntax tree first and evaluates it later. Chevrotain tracks only offsets, which is one of its fast settings.
 
 ## Method

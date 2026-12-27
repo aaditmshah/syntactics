@@ -26,7 +26,10 @@ const sizes = [1000, 8000, 64_000];
 // process works at a time.
 const file = fileURLToPath(new URL("worker.js", import.meta.url));
 const start = async (name, task) => {
-  const child = fork(file, [name, task]);
+  // Ohm evaluates the left-recursive tree recursively. At the largest size that's
+  // close to the default limit of the stack, and sometimes over it.
+  const execArgv = [...process.execArgv, "--stack-size=3900"];
+  const child = fork(file, [name, task], { execArgv });
   child.on("exit", (code) => {
     if (code) throw new Error(`${name} exited with ${code}`);
   });
