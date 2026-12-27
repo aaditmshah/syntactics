@@ -195,8 +195,13 @@ const digit = read((character) =>
 **Type Declaration**
 
 ```typescript
-const read: <T, E, A>(arrow: (token: T) => Parser<T, E, A>) => Parser<T, E, A>;
+const read: <T, E, A>(
+  arrow: (token: T) => Parser<T, E, A>,
+  label?: string | null
+) => Parser<T, E, A>;
 ```
+
+The optional label describes the expected token. The `expectations` function returns the labels of a list of continuations, i.e. what can come next. Use it for error messages and for completion in editors.
 
 **Use Cases**
 
@@ -277,6 +282,7 @@ type ParseOutcome<E, R> =
       reason: "incomplete" | "rejected" | "trailing";
       index: number;
       errors: E[];
+      expected: string[];
     };
 
 const parse: <T, E, R>(
@@ -289,8 +295,8 @@ const parse: <T, E, R>(
 
 ```typescript
 parse(text("ab"), "ab"); // { success: true, values: ["ab"] }
-parse(text("ab"), "a"); // { success: false, reason: "incomplete", index: 1, errors: [] }
-parse(text("ab"), "abc"); // { success: false, reason: "trailing", index: 2, errors: [] }
+parse(text("ab"), "a"); // { success: false, reason: "incomplete", index: 1, errors: [], expected: ['"ab"'] }
+parse(text("ab"), "abc"); // { success: false, reason: "trailing", index: 2, errors: [], expected: [] }
 ```
 
 </details>

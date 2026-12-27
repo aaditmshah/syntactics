@@ -128,7 +128,8 @@ declare const alt: <T, E, A>(...parsers: Parser<T, E, A>[]) => Parser<T, E, A>;
 declare const fail: <T, E, A>(error: E) => Parser<T, E, A>;
 
 declare const read: <T, E, A>(
-  arrow: (token: T) => Parser<T, E, A>
+  arrow: (token: T) => Parser<T, E, A>,
+  label?: string | null
 ) => Parser<T, E, A>;
 
 declare const fix: <T, E, A extends {}>(
@@ -142,6 +143,10 @@ declare const next: <T, E, R>(
   token: T
 ) => ParseState<T, E, R>;
 
+declare const expectations: <T, E, R>(
+  continuations: ParseState<T, E, R>["continuations"]
+) => string[];
+
 export type {
   ParserResult,
   Continuation,
@@ -150,4 +155,4 @@ export type {
   Parsers,
   Combinators
 };
-export { pure, bind, map, alt, fail, read, fix, begin, next };
+export { pure, bind, map, alt, fail, read, fix, begin, next, expectations };

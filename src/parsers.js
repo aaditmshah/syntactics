@@ -21,7 +21,7 @@ const alt = (...parsers) => ({ case: "alt", parsers });
 
 const fail = (error) => ({ case: "fail", error });
 
-const read = (arrow) => ({ case: "read", arrow });
+const read = (arrow, label = null) => ({ case: "read", arrow, label });
 
 // Every nonterminal is one stable object, because `apply` uses its identity to
 // recognize when two threads enter the same nonterminal at the same position.
@@ -60,7 +60,7 @@ const apply = (application) => {
         const { continuation, state, morphism } = inputs;
         closure = parser;
         inputs = {
-          continuation: { case: "compose", arrow, continuation },
+          continuation: { case: "compose", arrow, continuation, label: null },
           state,
           morphism
         };
@@ -110,7 +110,7 @@ const apply = (application) => {
         continue;
       }
       case "read": {
-        const { arrow } = closure;
+        const { arrow, label } = closure;
         const {
           continuation,
           state: { result, continuations },
@@ -121,7 +121,7 @@ const apply = (application) => {
           state: {
             result,
             continuations: {
-              head: { case: "compose", arrow, continuation },
+              head: { case: "compose", arrow, continuation, label },
               tail: continuations
             }
           }
@@ -235,4 +235,12 @@ const next = (continuations, value) =>
     inputs: { value, state: empty, morphism: identity }
   });
 
-export { pure, bind, map, alt, fail, read, fix, begin, next };
+// What the suspended reads are waiting for, i.e. the labels given to `read`.
+const expectations = (continuations) => {
+  const labels = new Set();
+  for (let list = continuations; list !== null; list = list.tail)
+    if (list.head.label !== null) labels.add(list.head.label);
+  return [...labels];
+};
+
+export { pure, bind, map, alt, fail, read, fix, begin, next, expectations };

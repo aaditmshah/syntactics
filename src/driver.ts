@@ -1,5 +1,5 @@
 import type { Parser, Parsers, ParseState } from "./parsers";
-import { begin, next } from "./parsers";
+import { begin, expectations, next } from "./parsers";
 
 interface ParseSuccess<R> {
   success: true;
@@ -19,6 +19,8 @@ interface ParseFailure<E> {
   index: number;
   /** Why each alternative rejected the token. Empty unless `rejected`. */
   errors: E[];
+  /** The labels of what could have come next. Empty unless `incomplete`. */
+  expected: string[];
 }
 
 type ParseOutcome<E, R> = ParseFailure<E> | ParseSuccess<R>;
@@ -49,9 +51,16 @@ const outcomeOf = <T, E, R>(
         reason: "rejected",
         // Parsing can also fail before reading any tokens.
         index: Math.max(index - 1, 0),
-        errors: toArray(result.errors)
+        errors: toArray(result.errors),
+        expected: []
       }
-    : { success: false, reason: "incomplete", index, errors: [] };
+    : {
+        success: false,
+        reason: "incomplete",
+        index,
+        errors: [],
+        expected: expectations(continuations)
+      };
 };
 
 /** The outcome if there's another token but nothing can read it. */
@@ -60,7 +69,7 @@ const outcomeOfTrailing = <T, E, R>(
   index: number
 ): ParseOutcome<E, R> =>
   state.result.success
-    ? { success: false, reason: "trailing", index, errors: [] }
+    ? { success: false, reason: "trailing", index, errors: [], expected: [] }
     : outcomeOf(state, index);
 
 /** Parses all the tokens. It never ignores trailing tokens. */
