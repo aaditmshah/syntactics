@@ -678,7 +678,10 @@ const concise = makeSpine(
 
 const plain = makeSpine(language.atom, language, full);
 
-const parseProgram = (input: string): SourceOutcome<Statement[]> =>
-  parseSource(rules, many(language.item), input);
+const program: TokenParser<Statement[]> = many(language.item);
 
-export { rules, parseProgram };
+/** Parses any number of statements. */
+const parseProgram = (input: string): SourceOutcome<Statement[]> =>
+  parseSource(rules, program, input);
+
+export { rules, program, parseProgram };
