@@ -93,12 +93,13 @@
     "prettier:check": "prettier --check .",
     "prettier:write": "prettier --write .",
     "test": "jest --coverage",
+    "test:course": "node wiki/tutorials/course/code/check.mjs",
     "test:package": "node scripts/test-package.mjs",
     "typecheck": "tsc --noEmit",
     "prebuild": "rm -rf .parcel-cache dist",
     "build": "parcel build --no-source-maps",
     "postbuild": "cp src/*.d.ts dist && node scripts/esm-types.mjs",
-    "ci": "concurrently --kill-others-on-fail 'yarn prettier:check' 'yarn lint' 'yarn typecheck' 'yarn test' 'yarn build && yarn test:package'",
+    "ci": "concurrently --kill-others-on-fail 'yarn prettier:check' 'yarn lint' 'yarn typecheck' 'yarn test' 'yarn test:course' 'yarn build && yarn test:package'",
     "prepare": "is-ci || husky install"
   },
   "devDependencies": {

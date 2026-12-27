@@ -15,11 +15,13 @@ A parser combinator library for recursive ascent parsing. `src/parsers.js` is th
 
 ## Commands
 
-- `yarn typecheck`, `yarn lint`, `yarn test`, `yarn prettier:check`, `yarn build`. They're independent, so run them in parallel. `yarn ci` runs all.
+- `yarn typecheck`, `yarn lint`, `yarn test`, `yarn prettier:check`, `yarn test:course`, `yarn build`. They're independent, so run them in parallel. `yarn ci` runs all.
 - `node --max-old-space-size=900 wiki/research/probes/differential.mjs <seed>` compares the engine with v1.0.1 (11 s; run one at a time).
 
 ## Traps
 
+- The course quotes every line of `src/parsers.js`. `yarn test:course` fails until the chapters match an engine change.
+- `yarn install` without `--ignore-scripts` turns on an interactive commit hook, which fails without a terminal. Undo it with `git config --unset core.hooksPath`.
 - Ambiguous or cyclic grammars can exhaust memory. Cap the heap and the time of any experiment.
 - `begin`/`next` returning no continuations with tokens left means trailing input: reject it. Use `parse`.
 - `parsers.js` is typed by hand in `parsers.d.ts`. Nothing checks that they agree.
