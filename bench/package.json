@@ -1,0 +1,24 @@
+{
+  "name": "syntactics-bench",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Benchmarks of syntactics against other parsers. Not published.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --max-old-space-size=900 run.js",
+    "growth": "node --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --max-old-space-size=900 growth.js",
+    "check": "node --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --max-old-space-size=900 run.js --check"
+  },
+  "dependencies": {
+    "arcsecond": "5.0.0",
+    "chevrotain": "13.7.0",
+    "moo": "0.5.3",
+    "nearley": "2.20.1",
+    "ohm-js": "17.5.0",
+    "parsimmon": "1.18.1",
+    "peggy": "5.1.1"
+  }
+}
