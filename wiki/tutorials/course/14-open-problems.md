@@ -137,20 +137,22 @@ gave up after 1000 values
 [ 'aaaa' ]
 ```
 
-Put a `guard` around the rules of each recursive nonterminal. Every endless loop in the engine has to go through one of them again and again.
+Put a `guard` around the rules of each recursive nonterminal. Every endless loop in the engine has to go through one of them again and again. Choose the limit with care: a long and harmless text needs many values too.
 
 **Your turn.** Why through one of them? Which chapter's argument do you need?
 
 <details>
 <summary>Answer</summary>
 
-Within a step, no token is read. Without recursion, a grammar is a finite tree of parsers, and the engine goes through it and stops. To go on for ever, some nonterminal must produce values for ever. Its rules are explored only once per position ([chapter 10](10-shared-entries.md)), as long as you don't call `fix` inside an arrow. So the loop has to go through its _values_. That is where the guard counts.
+Within a step, no token is read. Without recursion, a grammar is a finite tree of parsers, and the engine goes through it and stops. To go on for ever, some nonterminal must produce values for ever. Its rules are explored only once per position ([chapter 10](10-shared-entries.md)), as long as every rule that repeats goes through one `fix`, called outside of any arrow. So the loop has to go through its _values_. That is where the guard counts.
 
 </details>
 
 ## Three: forests are not ready while you parse
 
 [Chapter 11](11-packing.md#the-price) showed the price of `pack`. A function that looks into a forest too early gets a wrong answer, without a warning. Can it be made safe? Perhaps by giving out a forest only when its step is over. But others at the same position may need it _before_ the step can end. Think about it. It is a good problem.
+
+There is a smaller crack. `pack` keeps the folder of the current step _in its card_, and old states share their cards. If one of your functions goes on from an old state of the same parse, in the middle of a step, one folder can become two. No tree is lost, but there are two results where there should be one. ([Engine notes](../../research/engine-notes.md#pack-a-shared-packed-parse-forest))
 
 ## Four: messages are only as good as the labels
 
