@@ -5,6 +5,9 @@ _combination_ of properties. We found no earlier library with all of them, but w
 
 Sources are in the [bibliography](./bibliography.md), which also says how much of each was read.
 
+> This page compares **v1.0.1**. The current engine keeps its list of waiting continuations open until the position ends, and keeps results for latecomers. That makes it
+> closer still to Johnson and to `Earley`, and removes the exponential case mentioned in the synthesis. It doesn't change the verdict.
+
 ## Thesis: yes, it is a first
 
 - **The usual technique does not decompose.** An LR parser is built from a whole grammar: its states mix pieces of many rules. A combinator library builds parsers from

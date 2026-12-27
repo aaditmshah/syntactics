@@ -3,6 +3,9 @@
 > Status: audit of v1.0.1 at commit `b90c490`, 2026-12-27, on Node 22.24.0. What a cautious company checks before depending on a parser.
 > Marks: **Yes**, **Partly**, **No**. Each has evidence from this repository, the published package, or a probe we ran.
 
+> **Since this audit** (the tables below aren't updated): 1, 2 and 3 of "Fix first" are fixed and tested, and `SECURITY.md` exists. Sibling precedence levels are no longer exponential, and
+> ambiguity is polynomial with `pack`. Provenance, a limit on work, and supported versions are still missing.
+
 ## Fix first
 
 1. **Named imports crash in native Node ESM.** `import { pure } from "syntactics"` type-checks, then throws `SyntaxError: Named export 'pure' not

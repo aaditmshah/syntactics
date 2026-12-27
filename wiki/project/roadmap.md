@@ -15,12 +15,14 @@ wrong, and explained well enough that anyone can rebuild it.
 - [ ] Read the two cited papers and the linked articles in full (see "Awaiting access" in the [bibliography](../research/bibliography.md))
 - [x] Research on teaching ([how people learn](../research/how-people-learn.md))
 - [ ] Read _Learnable Programming_
-- [ ] The course ([start here](../tutorials/course/README.md))
+- [x] The course ([start here](../tutorials/course/README.md))
 - [x] Rivals ([survey](../research/rivals.md), [what to borrow](../research/what-to-borrow.md))
-- [ ] Benchmarks
-- [ ] Examples: SQL, a programming language, grammar classes, XML, indentation, the C typedef problem
-- [ ] Dialectic reviews of the course, the theory and the code
-- [ ] Merge everything into one branch
+- [x] Benchmarks
+- [x] Examples: SQL, a programming language, grammar classes, XML, indentation, the C typedef problem
+- [x] Dialectic reviews of [the course](../research/reviews/course-review.md) and [the code](../research/reviews/code-review.md)
+- [ ] A dialectic review of the theory pages, once the sources can be read
+- [ ] A real beginner takes the course
+- [x] Merge everything into one branch
 
 ## Done in the library
 
@@ -40,13 +42,16 @@ wrong, and explained well enough that anyone can rebuild it.
 
 ## Next, in order
 
-0. **Make `collect` immutable**, so that a re-entrant arrow can't split a forest. The fix is in the [code review](../research/reviews/code-review.md); the course quotes the engine, so change both.
-1. **Expected tokens.** Label a `read`, so that errors and completions can be listed _before_ a wrong token arrives.
-2. **Pack ambiguity.** Merge values which complete the same nonterminal over the same span. Turns exponential enumeration into polynomial work.
-3. **Shorten completion chains** (Leo 1991), so that right recursion is linear.
-4. **Detect cyclic grammars**, or at least stop with a clear error.
-5. **Recovery by insertion**, using the labels.
-6. **Trust**: npm provenance, trusted publishing, pinned actions, and turning on private vulnerability reporting on GitHub (owner only). See [enterprise readiness](enterprise-readiness.md).
+1. **Speed.** We're about 60 to 70 times slower than Chevrotain on JSON, and 36 times slower than Peggy ([benchmarks](../reference/benchmarks.md)). A verified patch makes the engine
+   1.5 to 2.1 times faster ([profile](../research/performance-profile.md)). It was written before `pack` and labels, so port it first. It makes the engine harder to read, and the
+   course quotes the engine line by line, so decide with the owner whether the course should follow it.
+2. **Lists in linear time.** `many`, `separatedBy` and the JSON example copy an array per item. 32,000 items take about 4 s.
+3. **Positions.** Every syntax tree in the examples computes its spans by hand.
+4. **Share parsers which weren't made by `fix`**, and don't lose semantic errors when another thread survives ([friction](friction-grammars.md)).
+5. **Shorten completion chains** (Leo 1991), so that right recursion is linear.
+6. **Detect cyclic grammars** that don't use `pack`, or at least stop with a clear error.
+7. **Recovery by insertion**, using the labels.
+8. **Trust**: npm provenance, trusted publishing, pinned actions, and turning on private vulnerability reporting on GitHub (owner only). See [enterprise readiness](enterprise-readiness.md).
 
 ## Principles for choosing
 
