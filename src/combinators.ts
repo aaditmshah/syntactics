@@ -6,8 +6,20 @@ interface Expected<T> {
   received: T;
 }
 
-/** Accepts a token which satisfies the predicate. */
-const satisfy = <T>(
+interface Satisfy {
+  <T, A extends T>(
+    predicate: (token: T) => token is A,
+    expected: string
+  ): Parser<T, Expected<T>, A>;
+  <T>(predicate: (token: T) => boolean, expected: string): Parser<
+    T,
+    Expected<T>,
+    T
+  >;
+}
+
+/** Accepts a token which satisfies the predicate. It understands type guards. */
+const satisfy: Satisfy = <T>(
   predicate: (token: T) => boolean,
   expected: string
 ): Parser<T, Expected<T>, T> =>
@@ -26,7 +38,8 @@ const optional = <T, E, A, B>(
 /**
  * Parses zero or more items, reducing them from left to right as they're read.
  * It's left recursive. Hence, it needs constant space for the pending work. The
- * accumulator must be treated as immutable because parses can share it.
+ * accumulator must be treated as immutable because parses can share it. The item
+ * must not be optional, because nothing could be repeated for ever.
  */
 const fold = <T, E, A, B>(
   parser: Parser<T, E, A>,
@@ -44,14 +57,18 @@ const fold = <T, E, A, B>(
 const many = <T, E, A>(parser: Parser<T, E, A>): Parser<T, E, A[]> =>
   fold<T, E, A, A[]>(parser, [], (items, item) => [...items, item]);
 
+/** Parses one or more items into an array. */
+const some = <T, E, A>(parser: Parser<T, E, A>): Parser<T, E, [A, ...A[]]> =>
+  map((first, rest) => [first, ...rest], parser, many(parser));
+
 /** Parses one or more items separated by a separator. */
 const separatedBy1 = <T, E, A, S>(
   parser: Parser<T, E, A>,
   separator: Parser<T, E, S>
-): Parser<T, E, A[]> =>
-  fix<T, E, { items: A[] }>({
+): Parser<T, E, [A, ...A[]]> =>
+  fix<T, E, { items: [A, ...A[]] }>({
     items: ({ items }) =>
-      alt(
+      alt<T, E, [A, ...A[]]>(
         map((item) => [item], parser),
         map((array, _, item) => [...array, item], items, separator, parser)
       )
@@ -61,7 +78,8 @@ const separatedBy1 = <T, E, A, S>(
 const separatedBy = <T, E, A, S>(
   parser: Parser<T, E, A>,
   separator: Parser<T, E, S>
-): Parser<T, E, A[]> => alt(pure([]), separatedBy1(parser, separator));
+): Parser<T, E, A[]> =>
+  alt<T, E, A[]>(pure([]), separatedBy1(parser, separator));
 
 /** Parses something between two delimiters and returns only the middle. */
 const between = <T, E, L, A, R>(
@@ -179,6 +197,7 @@ export {
   optional,
   fold,
   many,
+  some,
   separatedBy1,
   separatedBy,
   between,

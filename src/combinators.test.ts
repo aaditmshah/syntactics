@@ -2,6 +2,7 @@ import type { Expected } from "./combinators";
 import {
   optional,
   many,
+  some,
   separatedBy,
   between,
   operators,
@@ -16,11 +17,7 @@ import { alt, map, read } from "./parsers";
 
 const digit = matching(/\d/gu, "digit");
 
-const digits = map(
-  (first, rest) => [first, ...rest].join(""),
-  digit,
-  many(digit)
-);
+const digits = map((chars) => chars.join(""), some(digit));
 
 const binary = (symbol: string) => {
   const format = (left: string, right: string) => `(${left}${symbol}${right})`;
@@ -69,6 +66,13 @@ describe("parse", () => {
     };
     expect(parse(text("ab"), "ax")).toStrictEqual(failure);
     expect(parse(text("ab"), "axb")).toStrictEqual(failure);
+  });
+
+  it("should return an index which can be used to slice a string", () => {
+    expect.assertions(1);
+    const input = "😀ax";
+    const outcome = parse(text("😀ab"), input);
+    expect(outcome).toMatchObject({ index: input.indexOf("x") });
   });
 
   it("should say when the input is incomplete", () => {
