@@ -23,18 +23,28 @@ const fail = (error) => ({ case: "fail", error });
 
 const read = (arrow) => ({ case: "read", arrow });
 
+// Every nonterminal is one stable object, because `apply` uses its identity to
+// recognize when two threads enter the same nonterminal at the same position.
 const fix = (combinators) => {
-  const states = {};
   const parsers = {};
-  for (const key of Object.keys(combinators)) {
-    states[key] = null;
-    parsers[key] = { case: "fix", key, combinators, states, parsers };
-  }
+  for (const key of Object.keys(combinators))
+    parsers[key] = { case: "fix", key, combinators, parsers };
   return parsers;
 };
 
+// The interpreter is a parser written in continuation-passing style and then
+// defunctionalized: `closure` is the function being called, and `inputs` are its
+// arguments. See wiki/research/engine-notes.md for the version with functions.
+// - `continuation` says what to do with a value.
+// - `morphism` says what to do after this branch, i.e. the next alternative.
+// - `state` accumulates the results and the suspended reads of this position.
 const apply = (application) => {
   let { closure, inputs } = application;
+
+  // The nonterminals entered during this step, i.e. at this input position. This
+  // is the closure of an LR item set. It's local to the step. Hence, parse states
+  // are persistent, and an exception thrown by an arrow can't corrupt them.
+  const entries = new Map();
 
   while (closure.case !== "identity") {
     switch (closure.case) {
@@ -119,74 +129,41 @@ const apply = (application) => {
         continue;
       }
       case "fix": {
-        const { key, combinators, states: fixStates } = closure;
         const { continuation, state, morphism } = inputs;
-        if (fixStates[key] === null) {
-          const states = {};
-          const parsers = {};
-          for (const name of Object.keys(fixStates)) {
-            states[name] = fixStates[name];
-            parsers[name] = {
-              case: "fix",
-              key: name,
-              combinators,
-              states,
-              parsers
-            };
-          }
-          states[key] = { continuations: null };
-          closure = parsers[key];
-        }
-        const { states, parsers } = closure;
-        const fixState = states[key];
-        const { continuations } = fixState;
-        fixState.continuations = { head: continuation, tail: continuations };
-        if (continuations !== null) {
-          closure = morphism;
-          inputs = { state };
+        const entry = entries.get(closure);
+        if (entry === undefined) {
+          const { key, combinators, parsers } = closure;
+          const reduce = {
+            case: "reduce",
+            continuations: { head: continuation, tail: null },
+            entries,
+            values: null
+          };
+          entries.set(closure, reduce);
+          closure = combinators[key](parsers);
+          inputs = { continuation: reduce, state, morphism };
           continue;
         }
-        const rec = { case: "rec", done: false, value: null };
-        closure = combinators[key](parsers);
-        inputs = {
-          continuation: rec,
-          state,
-          morphism: { case: "tie", key, states, rec, morphism }
-        };
-        continue;
-      }
-      case "rec": {
-        if (closure.done) {
-          closure = closure.value;
-          continue;
-        }
-        const { value, state, morphism } = inputs;
-        closure.value = { head: value, tail: closure.value };
+        // Somebody already entered this nonterminal at this position. Wait for its
+        // values instead of parsing it again. This is what permits left recursion.
+        entry.continuations = { head: continuation, tail: entry.continuations };
         closure = morphism;
-        inputs = { state };
-        continue;
-      }
-      case "tie": {
-        const { key, states, rec, morphism } = closure;
-        const fixState = states[key];
-        let values = rec.value;
-        const continuation = {
-          case: "concat",
-          continuations: fixState.continuations
-        };
-        rec.done = true;
-        rec.value = continuation;
-        fixState.continuations = null;
-        closure = morphism;
-        while (values !== null) {
+        for (let list = entry.values; list !== null; list = list.tail)
           closure = {
             case: "resume",
             continuation,
-            value: values.head,
+            value: list.head,
             morphism: closure
           };
-          values = values.tail;
-        }
+        inputs = { state };
+        continue;
+      }
+      case "reduce": {
+        // Values produced without consuming a token are remembered for the
+        // continuations which are yet to be registered during the same step.
+        if (closure.entries === entries)
+          closure.values = { head: inputs.value, tail: closure.values };
+        closure = { case: "concat", continuations: closure.continuations };
         continue;
       }
       case "concat": {
