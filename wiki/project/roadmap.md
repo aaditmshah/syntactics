@@ -33,6 +33,7 @@ wrong, and explained well enough that anyone can rebuild it.
 | `parseTolerantly`                      | error recovery, a planned feature                                                                           |
 | `createSession`                        | re-parse from a checkpoint after an edit                                                                    |
 | `utf8Character`                        | parsing UTF-8 bytes, a planned feature                                                                      |
+| `pack`                                 | ambiguous grammars in polynomial time; cyclic grammars terminate                                            |
 | Labels for `read` and `expectations`   | says what could come next, before a wrong token arrives                                                     |
 | Type inference for `map`               | callers had to write the types                                                                              |
 | `exports` map and a package test       | named imports crashed in Node ES modules                                                                    |

@@ -22,7 +22,8 @@ Syntactics is a monadic bottom-up parser combinator library.
 - Permits [left recursion](https://en.wikipedia.org/wiki/Left_recursion), allowing straightforward implementation of parsers.
 - Facilitates modular and piecewise construction of [recursive ascent parsers](https://en.wikipedia.org/wiki/Recursive_ascent_parser).
 - Enables parsing non-deterministic and ambiguous [context-free languages](https://en.wikipedia.org/wiki/Context-free_language).
-- Allows parsing all context-free languages using the applicative interface. The grammar must not be cyclic, i.e. a nonterminal must not derive itself without reading anything else.
+- Allows parsing all context-free languages using the applicative interface. Cyclic grammars, in which a nonterminal can derive itself, require `pack`.
+- Packs the results of ambiguous grammars into a forest, so that parsing them takes polynomial time.
 - Allows parsing [context-sensitive languages](https://en.wikipedia.org/wiki/Context-sensitive_language) using the monadic interface.
 - Provides stack-safe composition and recursion using hand-optimized code.
 - Produces partial parser results and supports parsing streams [incrementally](https://en.wikipedia.org/wiki/Online_algorithm).
@@ -159,6 +160,41 @@ Used for selecting parsers non-deterministically. For example, given parsers for
 ```typescript
 const eitherExpressionOrDeclaration = alt(expression, declaration);
 ```
+
+</details>
+
+<details>
+<summary><strong>Function <code>pack</code></strong></summary>
+
+<br/>Collects every way of parsing the same tokens into a single value. Without `pack`, an ambiguous parser returns every result separately, and there can be exponentially many of them.
+
+**Type Declaration**
+
+```typescript
+interface Forest<A> {
+  alternatives: A[];
+}
+
+const pack: <T, E, A>(parser: Parser<T, E, A>) => Parser<T, E, Forest<A>>;
+```
+
+**Use Cases**
+
+Wrap the body of every ambiguous nonterminal. There are 680,425,371,729,975,800,390 ways to parse 40 tokens using this grammar, but it returns a single forest.
+
+```typescript
+const { trees } = fix({
+  trees: ({ trees }) =>
+    pack(
+      alt(
+        text("a"),
+        map((left, right) => ({ left, right }), trees, trees)
+      )
+    )
+});
+```
+
+The alternatives are added while parsing. Hence, don't look inside a forest before parsing ends. In particular, don't look inside it in `map` or `bind`. The forest of a cyclic grammar contains itself.
 
 </details>
 
