@@ -152,8 +152,8 @@ and explanation, and element interactivity looks like a good guide:
 In both rows the learner _sees_ the failure first. What changes is whether they are asked to _invent the fix_. Nobody should be asked to
 invent `rec` and `tie` alone.
 
-**What remains open.** Most of these studies concern school or university students and short tasks. We found none on experienced
-programmers teaching themselves from a text. The table is a reasoned bet, to be tested on real readers.
+**What remains open.** We did not search specifically for studies of experienced programmers teaching themselves from a text, and we have not
+checked who took part in the studies above. The table is a reasoned bet, to be tested on real readers.
 
 Sources:
 
