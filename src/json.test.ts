@@ -25,7 +25,18 @@ describe("json parser", () => {
     const result = parseJSON(JSON.stringify(sample, null, 4));
     expect(result).toStrictEqual({
       success: true,
-      values: { head: sample, tail: null }
+      values: [sample]
     });
+  });
+
+  it.each([
+    ["", "incomplete", 0],
+    ['{"a":', "incomplete", 5],
+    ["[1,]", "rejected", 3],
+    ["01", "rejected", 1],
+    ["1 2", "rejected", 2]
+  ])("should reject %j", (input, reason, index) => {
+    expect.assertions(1);
+    expect(parseJSON(input)).toMatchObject({ success: false, reason, index });
   });
 });
