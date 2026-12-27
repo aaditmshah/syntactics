@@ -1,5 +1,6 @@
 // Runs the pages of the course. Every ```js block must have a marker before it:
 //   <!-- run -->               its output must be the next ```text block
+//   <!-- varies -->            it must run, but it prints e.g. times
 //   <!-- from: PATH -->        it must be a verbatim part of that file
 //   <!-- sketch -->            it isn't checked, and the page must say why
 // Every ```diff block needs <!-- diff: OLD NEW -->. Paths are relative to the page.
@@ -82,7 +83,7 @@ const checkPage = async (page) => {
   const blocks = [...text.matchAll(fences)];
   const outputs = await Promise.all(
     blocks.map(({ groups }) =>
-      groups.marker === "run" ? run(groups.body) : null
+      ["run", "varies"].includes(groups.marker) ? run(groups.body) : null
     )
   );
   const edits = [];
@@ -99,6 +100,8 @@ const checkPage = async (page) => {
     }
     if (expected !== null) throw new Error(`${page}: no output for a block`);
     if (language === "js" && marker === "run") expected = outputs[index];
+    else if (language === "js" && marker === "varies")
+      assert.ok(!outputs[index].includes("Error"), outputs[index]);
     else if (language === "js" && marker.startsWith("from: "))
       await quote(page, marker.slice("from: ".length), body);
     else if (language === "diff" && marker.startsWith("diff: ")) {
