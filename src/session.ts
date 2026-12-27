@@ -33,12 +33,13 @@ const createSession = <T, E, R>(
     // eslint-disable-next-line @typescript-eslint/no-non-null-assertion, unicorn/prefer-at -- never empty, and old browsers don't have `at`
     let state = checkpoints[checkpoints.length - 1]!;
     for (const token of tokens.slice(index)) {
-      if (state.continuations === null) return outcomeOfTrailing(state, index);
+      if (state.continuations === null)
+        return outcomeOfTrailing(state, Math.max(index - 1, 0), index);
       state = next(state.continuations, token);
       index += 1;
       if (index % interval === 0) checkpoints.push(state);
     }
-    return outcomeOf(state, index);
+    return outcomeOf(state, Math.max(index - 1, 0), index);
   };
 
   return {

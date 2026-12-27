@@ -15,7 +15,10 @@ interface ParseFailure<E> {
    * - `incomplete`: the input ended at `index`, but more tokens were needed.
    */
   reason: "incomplete" | "rejected" | "trailing";
-  /** The number of tokens which were accepted. */
+  /**
+   * The number of tokens which were accepted. If the input is a string then it's
+   * the offset in UTF-16 code units, i.e. what `locate` and `slice` expect.
+   */
   index: number;
   /** Why each alternative rejected the token. Empty unless `rejected`. */
   errors: E[];
@@ -36,9 +39,13 @@ const toArray = <A>(list: List<A> | null): A[] => {
   return array;
 };
 
-/** The outcome if there were no more tokens after `index` tokens. */
+/**
+ * The outcome if there were no more tokens. The last token starts at `previous`
+ * and ends at `index`. They're both zero if there wasn't any token.
+ */
 const outcomeOf = <T, E, R>(
   { result, continuations }: ParseState<T, E, R>,
+  previous: number,
   index: number
 ): ParseOutcome<E, R> => {
   if (result.success) {
@@ -49,8 +56,7 @@ const outcomeOf = <T, E, R>(
     ? {
         success: false,
         reason: "rejected",
-        // Parsing can also fail before reading any tokens.
-        index: Math.max(index - 1, 0),
+        index: previous,
         errors: toArray(result.errors),
         expected: []
       }
@@ -66,27 +72,39 @@ const outcomeOf = <T, E, R>(
 /** The outcome if there's another token but nothing can read it. */
 const outcomeOfTrailing = <T, E, R>(
   state: ParseState<T, E, R>,
+  previous: number,
   index: number
 ): ParseOutcome<E, R> =>
   state.result.success
     ? { success: false, reason: "trailing", index, errors: [], expected: [] }
-    : outcomeOf(state, index);
+    : outcomeOf(state, previous, index);
+
+/** The number of indices which a token occupies in the given input. */
+const widthIn =
+  <T>(tokens: Iterable<T>) =>
+  (token: T): number =>
+    // Strings are iterated by code point, but indexed by UTF-16 code unit.
+    typeof tokens === "string" && typeof token === "string" ? token.length : 1;
 
 /** Parses all the tokens. It never ignores trailing tokens. */
 const parse = <T, E, R>(
   parser: Parser<T, E, R>,
   tokens: Iterable<T>
 ): ParseOutcome<E, R> => {
+  const width = widthIn(tokens);
   let state = begin(parser);
+  let previous = 0;
   let index = 0;
 
   for (const token of tokens) {
-    if (state.continuations === null) return outcomeOfTrailing(state, index);
+    if (state.continuations === null)
+      return outcomeOfTrailing(state, previous, index);
     state = next(state.continuations, token);
-    index += 1;
+    previous = index;
+    index += width(token);
   }
 
-  return outcomeOf(state, index);
+  return outcomeOf(state, previous, index);
 };
 
 interface Token<A> {
@@ -193,4 +211,4 @@ export type {
   TokenizeOutcome,
   Position
 };
-export { outcomeOf, outcomeOfTrailing, parse, tokenize, locate };
+export { outcomeOf, outcomeOfTrailing, widthIn, parse, tokenize, locate };

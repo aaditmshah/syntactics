@@ -1,5 +1,5 @@
 import type { ParseFailure, ParseOutcome } from "./driver";
-import { outcomeOf, outcomeOfTrailing } from "./driver";
+import { outcomeOf, outcomeOfTrailing, widthIn } from "./driver";
 import type { Parser } from "./parsers";
 import { begin, next } from "./parsers";
 
@@ -21,34 +21,38 @@ const parseTolerantly = <T, E, R>(
   limit = Number.POSITIVE_INFINITY
 ): Recovered<E, R> => {
   const skipped: ParseFailure<E>[] = [];
+  const width = widthIn(tokens);
   let state = begin(parser);
+  // The last token which wasn't skipped starts here.
+  let previous = 0;
   let index = 0;
 
   for (const token of tokens) {
+    const start = index;
+    index += width(token);
     const { continuations } = state;
     const following =
       continuations === null ? null : next(continuations, token);
-    index += 1;
 
     if (
       following !== null &&
       (following.result.success || following.continuations !== null)
     ) {
       state = following;
+      previous = start;
       continue;
     }
 
     const failure =
       following === null
-        ? outcomeOfTrailing(state, index - 1)
-        : outcomeOf(following, index);
-    // A parser which fails before reading any tokens can't recover.
+        ? outcomeOfTrailing(state, previous, start)
+        : outcomeOf(following, start, index);
     if (failure.success || skipped.length >= limit)
       return { outcome: failure, skipped };
     skipped.push(failure);
   }
 
-  return { outcome: outcomeOf(state, index), skipped };
+  return { outcome: outcomeOf(state, previous, index), skipped };
 };
 
 export type { Recovered };
