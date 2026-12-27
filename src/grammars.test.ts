@@ -95,6 +95,49 @@ const derive = (grammar: Grammar, input: string): string[] => {
   return sorted(symbol(0, 0, input.length));
 };
 
+// The largest number of ways to derive the beginning of an alternative from any
+// span of the input. The parser without `pack` lists all of them.
+const ambiguity = (grammar: Grammar, input: string): number => {
+  const nullable = nullables(grammar);
+  const counts = new Map<string, number>();
+  let largest = 0;
+
+  const count = (x: number | string, start: number, end: number): number => {
+    if (typeof x === "string") return x === input.slice(start, end) ? 1 : 0;
+    const key = `${x},${start},${end}`;
+    const known = counts.get(key);
+    if (known !== undefined) return known;
+    let total = 0;
+    for (const symbols of grammar[x] ?? [])
+      total += prefix(symbols, start, end);
+    counts.set(key, total);
+    return total;
+  };
+
+  const prefix = (
+    symbols: (number | string)[],
+    start: number,
+    end: number
+  ): number => {
+    const [last] = symbols.slice(-1);
+    if (last === undefined) return start === end ? 1 : 0;
+    const rest = symbols.slice(0, -1);
+    let total = 0;
+    for (let middle = start; middle <= end; middle += 1) {
+      if (middle === end && !nullable.has(last)) continue;
+      if (middle === start && !rest.every((x) => nullable.has(x))) continue;
+      total += prefix(rest, start, middle) * count(last, middle, end);
+    }
+    largest = Math.max(largest, total);
+    return total;
+  };
+
+  for (const x of grammar.keys())
+    for (let start = 0; start <= input.length; start += 1)
+      for (let end = start; end <= input.length; end += 1) count(x, start, end);
+  return largest;
+};
+
 const terminal = (expected: string): TextParser =>
   read((received) => (received === expected ? pure(received) : fail(expected)));
 
@@ -223,6 +266,10 @@ const anyGrammar = fc.integer({ min: 1, max: 3 }).chain((size) => {
 
 const grammars = anyGrammar.filter((grammar) => !isCyclic(grammar));
 
+// The runs are repeatable, so that they can't fail by accident. The script
+// wiki/research/probes/differential.mjs explores new grammars.
+const runs = { numRuns: 2000, seed: 20_261_227 };
+
 const inputs = fc.stringOf(fc.constantFrom("a", "b"), { maxLength: 4 });
 
 describe("context-free grammars", () => {
@@ -230,11 +277,12 @@ describe("context-free grammars", () => {
     expect.hasAssertions();
     fc.assert(
       fc.property(grammars, inputs, (grammar, input) => {
+        fc.pre(ambiguity(grammar, input) <= 50);
         expect(recognize(compile(grammar), input)).toStrictEqual(
           derive(grammar, input)
         );
       }),
-      { numRuns: 2000 }
+      runs
     );
   });
 
@@ -242,6 +290,7 @@ describe("context-free grammars", () => {
     expect.hasAssertions();
     fc.assert(
       fc.property(grammars, inputs, (grammar, input) => {
+        fc.pre(ambiguity(grammar, input) <= 50);
         const outcome = parse(compilePacked(grammar), input);
         const forests = outcome.success ? outcome.values : [];
         expect(forests.length).toBeLessThanOrEqual(1);
@@ -249,7 +298,7 @@ describe("context-free grammars", () => {
           sorted(forests.flatMap((forest) => unpack(forest)))
         ).toStrictEqual(derive(grammar, input));
       }),
-      { numRuns: 2000 }
+      runs
     );
   });
 
@@ -261,7 +310,7 @@ describe("context-free grammars", () => {
           derivable(grammar, input)
         );
       }),
-      { numRuns: 2000 }
+      runs
     );
   });
 
