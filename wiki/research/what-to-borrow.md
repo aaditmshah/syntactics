@@ -18,6 +18,10 @@
 | 7   | A standard set of combinators, with a token stage         | Parsimmon, packrattle, typescript-parsec               | High. `many`, `sepBy`, `optional` and `token` are missing     | Small          | Follows from the API                 |
 | 8   | Grammar diagnostics: cycles, conflicts, traces            | Chevrotain, Lezer, Peggy, Megaparsec                   | Medium                                                        | Medium         | Sketch                               |
 
+> **Added later, from [Claessen's paper](bibliography.md#claessen-2004): looking ahead.** Its section 9 adds `look`, a parser that returns the remaining input without consuming it, and builds `munch` (as many symbols as possible), `longest` and `try` on it. We have longest match only in `tokenize`, before parsing.
+> `look` can't be copied as it is: a parser that is fed token by token doesn't have the remaining input. Looking at _one_ token could work, by giving the next token first to those who only look, and then to those who read. They'd also have to be told when the input ends. Value: high for parsing without a tokenizer.
+> Cost: medium, and it changes the engine. Evidence: a sketch, nothing was built.
+
 Order of work: 1, 2 and 7 together, then 3, then 5 and 4. Number 6 needs 3 first.
 
 ## The ideas

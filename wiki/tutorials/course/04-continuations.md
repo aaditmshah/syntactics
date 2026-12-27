@@ -475,4 +475,4 @@ The old enemy is still here. But this time we have a new weapon: whoever asks fo
 ## Go deeper
 
 - [Continuations and defunctionalization](../../explanation/continuations-and-defunctionalization.md) shows the same change on a smaller example, and gives its name in mathematics.
-- Claessen's "Parallel Parsing Processes" (2004) is the source of the breadth-first idea. See the [bibliography](../../research/bibliography.md#claessen-2004).
+- Claessen's "Parallel Parsing Processes" (2004) is the source of the breadth-first idea, and of this `bind`. The paper reaches it by calculation, from laws, where we reached it by counting. See the [bibliography](../../research/bibliography.md#claessen-2004).

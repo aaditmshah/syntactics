@@ -1,7 +1,7 @@
 # Prior art: is this the first recursive ascent combinator library?
 
 **Short answer.** Not in the broad sense. Both "LR from combinators" and "left recursion from lists of continuations" existed before. What may be new is a particular
-_combination_ of properties. We found no earlier library with all of them, but LogicT is the only paper that we could read in full, so this is a search result and not a proof.
+_combination_ of properties. We found no earlier library with all of them, but only two of the papers, Claessen's and LogicT, could be read in full, so this is a search result and not a proof.
 
 Sources are in the [bibliography](./bibliography.md), which also says how much of each was read.
 
@@ -49,7 +49,7 @@ Earley parsing, not recursive ascent.
 
 ### The rest of the engine
 
-- Breadth-first choice without backtracking: Claessen 2004.
+- Breadth-first choice without backtracking, with a monadic `bind` in continuation-passing style: Claessen 2004. Without `fix` and `pack`, our engine and that parser [give the same values](./probes/claessen.mjs). So what this library adds to it is left recursion, packing, errors, and states as data.
 - Two continuations for nondeterminism: LogicT 2005. Not only the idea: `alt`, `bind`, `pure` and `fail` are its definitions, [checked by running them](./probes/logict.mjs).
 - Alternatives in parallel, each one a continuation, no stack and no table, _for LR_: Hinze and Paterson 2003.
 - Nondeterministic recursive ascent: Leermakers 1991.

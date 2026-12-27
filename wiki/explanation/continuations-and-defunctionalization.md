@@ -155,7 +155,7 @@ for (const n of [100, 200, 400]) {
 }
 ```
 
-Now it is linear. `bindK` does not walk anything; it only makes a longer continuation. Wrapping a monad this way is called the **codensity** construction, and Voigtländer's 2008 paper analyses the speed-up.
+Now it is linear. `bindK` does not walk anything; it only makes a longer continuation. Wrapping a monad this way is called the **codensity** construction, and Voigtländer's 2008 paper analyses the speed-up. Claessen had derived it for a parser in 2004, for the same reason, and noted that it was already well known.
 
 Compare the engine's `bind` case. It does not inspect the parser. It pushes `{ case: "compose", arrow, continuation }` and carries on. That is `bindK`, defunctionalized.
 

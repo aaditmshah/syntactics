@@ -8,7 +8,7 @@ What each source contributes to understanding _this_ library, and how much of it
 - _read abstract/secondary source_: an abstract, a search-engine extract, documentation, or parts of a source file. This is not the same as having read the paper.
 - _recalled, not verified_: general knowledge. Check it before relying on it.
 
-**One paper was read in full: LogicT.** The Wikipedia articles which the README links were opened too. When the rest of this page was written (2026-12-27), nearly every host that serves papers was unreachable, and web pages were read
+**Two papers were read in full: the ones which the README cites, by Claessen and by Kiselyov and others.** The Wikipedia articles which the README links were opened too. When the rest of this page was written (2026-12-27), nearly every host that serves papers was unreachable, and web pages were read
 through a tool that returns extracts. Statements about the inside of those papers are labelled as recalled unless an extract supported them. See [Awaiting access](#awaiting-access).
 
 ## Cited by the README
@@ -18,16 +18,19 @@ through a tool that returns extracts. Statements about the inside of those paper
 Koen Claessen. "Functional Pearl: Parallel Parsing Processes". _Journal of Functional Programming_ 14(6), 741–757, 2004.
 DOI 10.1017/S0956796804005192. <https://research.chalmers.se/en/publication/2546>
 
-- **Contributes:** the breadth-first idea. Choice runs both parsers in step over the input, as a parallel composition of two
-  processes, so nothing backtracks. The abstract calls the result efficient for "almost deterministic" grammars. `alt` and `next` do
-  the same job here.
-- **Does not contribute:** left recursion, as far as we can tell from the derived library below.
-- **Access:** read abstract/secondary source.
+- **Contributes:** breadth-first parsing with a monadic interface. The paper starts from a specification, and derives the parser from it by ten laws. The central one, L10, says that two parsers which both begin by reading a symbol can read it once, together. So all alternatives go in lockstep, and none
+  holds on to the input, as backtracking would.
+- **Contributes:** the first continuation. Section 8 passes each parser its context, so that left-nested `bind`s aren't quadratic, and arrives at `p >>= f = λk → p (λx → f x k)`. That is our `bind`. It remarks that this is the well-known continuation-passing monad.
+- **Difference:** the paper merges two processes with a function that matches on their shapes (`Fail`, `SymbolBind`, `ReturnPlus`). We have no merge. The second continuation passes one state through all the branches, and they add to it. A state of ours is a merged process of the paper, written as two lists: the `ReturnPlus`
+  values, and the `SymbolBind` functions before they are joined.
+- **Run:** the paper's last parser (figure 2) and this library without `fix` and `pack` give the same values, and agree on whether anything still waits, after every token of 20,000 random parsers. All ten laws hold for the values of our engine, in 5,000 cases each. L6 and L7, which say that a failing alternative
+  leaves no trace, don't hold for our error lists: we report why it failed ([probe](probes/claessen.mjs)).
+- **Does not contribute:** left recursion. The paper doesn't mention it. Its example grammar has the rule `Form & Form`, and the parser beside it has been rewritten by hand to avoid it. LR parsing isn't mentioned either.
+- **Limits which it states:** it is efficient for "almost deterministic" grammars, an informal term. Correctness is partial: _if_ there is a result, it's right. Termination is left open. It reports no measurements of its own, and refers to Ljunglöf for a comparison.
+- **Access:** read in full, from a copy which the owner supplied. The copy isn't in this repository, because the publisher holds the copyright.
 
-The Hackage package `parsek`, whose documentation credits this pearl, shows the technique in code: a parser is a function that
-takes its continuation, and a merge function advances two processes together.
-<https://hackage.haskell.org/package/parsek-1.0.1/docs/src/Text-ParserCombinators-Parsek.html>
-**Access:** read abstract/secondary source (extracts of the source).
+The paper mentions two libraries built on it, one with an interface compatible with Parsec, and one used inside GHC for `read`. The Hackage package [`parsek`](https://hackage.haskell.org/package/parsek-1.0.1/docs/src/Text-ParserCombinators-Parsek.html) credits this paper too.
+**Access** (`parsek`): read abstract/secondary source (extracts of the source).
 
 ### Kiselyov, Shan, Friedman and Sabry 2005 (LogicT)
 
@@ -253,11 +256,10 @@ Tried once and refused:
 | ------------------------------- | ----------------------------------------------------------------------------------- |
 | `www.cs.ox.ac.uk`               | Hinze and Paterson: related-work section, treatment of left recursion and conflicts |
 | `arxiv.org`, `aclanthology.org` | Johnson's code; Leermakers' treatment of nondeterminism                             |
-| `www.cambridge.org`             | Claessen's final implementation, and any remark on left recursion or LR             |
 | `ir.cwi.nl`                     | Meerkat: complexity argument, support for `bind`, related work                      |
 | `www.deinprogramm.de`           | Sperber and Thiemann's CPS parser                                                   |
 | `mail.haskell.org`              | the full 2002 thread on LR combinators                                              |
 | `hackage-content.haskell.org`   | the Frown manual on Paterson's `stackless` output                                   |
 
-Found by search but not tried: the HaGLR report (`webarchive.di.uminho.pt`, **the most important one to read**), Ljunglöf's thesis (`gup.ub.gu.se`), and the
+Found by search but not tried: the HaGLR report (`webarchive.di.uminho.pt`, **the most important one to read**), Ljunglöf's thesis (`gup.ub.gu.se`; Claessen's paper cites his 2002 licentiate thesis, _Pure Functional Parsing_, for a comparison of parser combinators), and the
 comp.compilers thread (`compilers.iecc.com`).

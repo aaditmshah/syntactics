@@ -140,4 +140,4 @@ Unambiguous palindromes are quadratic too: 1,000, 2,000 and 4,000 tokens took 67
 
 ## Not checked
 
-The sources behind the README's links weren't opened, because the hosts were blocked. _Later:_ all but Claessen's paper (cambridge.org) could be read. LogicT is about representing a search and not about parsing, so the README no longer cites it as a strategy for parallel parsing. See the [bibliography](../bibliography.md#cited-by-the-readme).
+The sources behind the README's links weren't opened, because the hosts were blocked. _Later:_ all of them were read. Claessen's paper supports "parallel parsing without backtracking", and calls itself efficient only for "almost deterministic" grammars. LogicT is about representing a search and not about parsing, so the README no longer cites it as a strategy for parallel parsing. See the [bibliography](../bibliography.md#cited-by-the-readme).

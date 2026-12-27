@@ -13,7 +13,7 @@ wrong, and explained well enough that anyone can rebuild it.
 - [x] Save the prompt ([brief](original-brief.md)), CLAUDE.md and project skills
 - [x] Prior art and parsing theory, from abstracts and secondary sources ([prior art](../research/prior-art.md))
 - [x] Read LogicT and the linked articles ([what they say](../research/bibliography.md#cited-by-the-readme))
-- [ ] Read Claessen's paper, the other one that the README cites (cambridge.org is blocked)
+- [x] Read [Claessen's paper](../research/bibliography.md#claessen-2004), and run its parser and its laws against the engine
 - [x] Research on teaching ([how people learn](../research/how-people-learn.md))
 - [x] Read [_Learnable Programming_](../research/how-people-learn.md#bret-victor-learnable-programming), and add [the machine](../tutorials/course/machine/index.html) to the course
 - [x] The course ([start here](../tutorials/course/README.md))
@@ -54,6 +54,7 @@ wrong, and explained well enough that anyone can rebuild it.
 7. **Recovery by insertion**, using the labels.
 8. **Labelled rules**, so that a parse state can be read and shown. The course does it outside the library, in chapter 13.
 9. **Trust**: npm provenance, trusted publishing, pinned actions, and turning on private vulnerability reporting on GitHub (owner only). See [enterprise readiness](enterprise-readiness.md).
+10. **Look at the next token without reading it**, for longest match without a tokenizer ([sketch](../research/what-to-borrow.md#ranking)).
 
 ## Principles for choosing
 
