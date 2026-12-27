@@ -70,7 +70,7 @@ Left recursion behind something that can match nothing. In `S → N S b`, `S` is
 
 ### Cyclic grammar
 
-A grammar in which a nonterminal can become exactly itself, as with `S → S`. Some sentence then has infinitely many parse trees. (Chapter 13)
+A grammar in which a nonterminal can become exactly itself, as with `S → S`. Some sentence then has infinitely many parse trees. (Chapter 11)
 
 ## Parsers
 
@@ -124,7 +124,7 @@ What has been found so far at one position: the results or errors, and the reads
 
 ### Trailing input
 
-Tokens that are left over when the parser cannot continue, although what it read was a complete sentence. (Chapter 11)
+Tokens that are left over when the parser cannot continue, although what it read was a complete sentence. (Chapter 12)
 
 ## Continuations
 
@@ -192,48 +192,56 @@ A loop that performs calls one after another on behalf of a program, so that the
 
 In today's engine, the record of a nonterminal that was entered during this step: its consumers, and its early values. (Chapter 10)
 
+### Forest
+
+A value that stands for all the ways of parsing the same tokens as the same thing. In the library: `{ alternatives }`. Its usual name is _shared packed parse forest_: shared, because one piece can be part of many trees, and packed, because the alternatives are kept side by side. (Chapter 11)
+
+### Label
+
+A short text given to `read` that says what it is waiting for, such as "a digit". (Chapter 12)
+
 ## LR parsing
 
 ### LR
 
-A family of parsing methods that read from **L**eft to right and choose a rule only once its whole right-hand side has been read, which traces a **R**ightmost derivation backwards. (Chapter 12)
+A family of parsing methods that read from **L**eft to right and choose a rule only once its whole right-hand side has been read, which traces a **R**ightmost derivation backwards. (Chapter 13)
 
 ### Item
 
-A rule with a dot in it that shows how far we are: `E → E • + T` means that we have an `E`, and need a `+` next. (Chapter 12)
+A rule with a dot in it that shows how far we are: `E → E • + T` means that we have an `E`, and need a `+` next. (Chapter 13)
 
 ### Closure of an item set
 
-If the dot is in front of a nonterminal, that nonterminal can start here. So add all its rules, with the dot in front, and repeat until nothing is new. (Chapter 12)
+If the dot is in front of a nonterminal, that nonterminal can start here. So add all its rules, with the dot in front, and repeat until nothing is new. (Chapter 13)
 
 ### LR state
 
-A set of items, closed in this way: everything that could be going on at one position. (Chapter 12)
+A set of items, closed in this way: everything that could be going on at one position. (Chapter 13)
 
 ### Shift
 
-Read a token, and move the dot over it. (Chapter 12)
+Read a token, and move the dot over it. (Chapter 13)
 
 ### Reduce
 
-The dot is at the end of a rule, so replace what was read by the nonterminal of that rule. (Chapter 12)
+The dot is at the end of a rule, so replace what was read by the nonterminal of that rule. (Chapter 13)
 
 ### Goto
 
-After a reduction, go back to the items that were waiting for the nonterminal, and move their dot over it. (Chapter 12)
+After a reduction, go back to the items that were waiting for the nonterminal, and move their dot over it. (Chapter 13)
 
 ### Lookahead
 
-Tokens that a parser examines before it decides, without reading them yet. This library uses none. (Chapter 12)
+Tokens that a parser examines before it decides, without reading them yet. This library uses none. (Chapter 13)
 
 ### Recursive descent
 
-A parser with one function per nonterminal, each of which calls the functions of the nonterminals in its rules. (Chapter 12)
+A parser with one function per nonterminal, each of which calls the functions of the nonterminals in its rules. (Chapter 13)
 
 ### Recursive ascent
 
-A parser with one function per LR state. Whether this library qualifies is [debatable](../explanation/parsing-landscape.md#is-it-recursive-ascent). (Chapter 12)
+A parser with one function per LR state. Whether this library qualifies is [debatable](../explanation/parsing-landscape.md#is-it-recursive-ascent). (Chapter 13)
 
 ### Monad
 
-A name from mathematics for a type with functions like `pure` and `bind` that obey three laws. You do not need the word for this course. A library is called _monadic_ when it offers `bind`, so that the next parser may depend on the value of the previous one. (Chapter 13)
+A name from mathematics for a type with functions like `pure` and `bind` that obey three laws. You do not need the word for this course. A library is called _monadic_ when it offers `bind`, so that the next parser may depend on the value of the previous one. (Chapter 14)

@@ -241,7 +241,7 @@ console.log(sentences({ P: rules }, "P", 3));
 <details>
 <summary>Solution</summary>
 
-Five. If the first comma is at the top, the right side is `1,1,1`, which has two trees. If the last comma is at the top, the left side has two. If the middle one is, both sides are `1,1`, with one tree each. 2 + 1 + 2 = 5. In [chapter 5](05-left-recursion.md) a program will list all five, and in [chapter 13](13-open-problems.md) you will see how fast the number grows.
+Five. If the first comma is at the top, the right side is `1,1,1`, which has two trees. If the last comma is at the top, the left side has two. If the middle one is, both sides are `1,1`, with one tree each. 2 + 1 + 2 = 5. In [chapter 5](05-left-recursion.md) a program will list all five, and in [chapter 11](11-packing.md) you will see how fast the number grows.
 
 </details>
 
