@@ -119,7 +119,8 @@ position whoever asks. See [prior art](prior-art.md).
 | `A → ε \| A A x`                                    | diverges       | works   |
 | Resuming after an exception                         | silently wrong | correct |
 
-**Evidence.** The differential test found no mismatch in about 687,000 parse states (four seeds). A brute-force oracle that shares no code with the engine runs in
+**Evidence.** The [differential test](probes/differential.mjs) finds no mismatch. An earlier version of this page counted 687,000 states, but the random generator of the
+probe had a short cycle, so most of them were repetitions (274 to 418 distinct grammars per seed). With a working generator, three seeds gave 26,909 distinct grammars and 561,334 states, still without a mismatch. A brute-force oracle that shares no code with the engine runs in
 `src/grammars.test.ts`. The _order_ of ambiguous results can differ from v1.0.1; the set does not.
 
 **Still open.** Completion chains are not shortened (Leo 1991). Without `pack`, cyclic grammars diverge and ambiguous results are enumerated.
@@ -134,9 +135,8 @@ forest and stop there. This wasn't possible in v1.0.1, where siblings ran the bo
 - Cyclic grammars terminate: the second arrival is the forest itself, which becomes one of its own alternatives.
 - The price: the first arrival continues _before_ the alternatives are complete. A `map` or `bind` that looks inside a forest sees a partial list. So `pack` is safe when functions only store
   the forest, which is the applicative style.
-- `collect` isn't re-entrant. It keeps `entries` and `forest` in the continuation, which old states share. If an arrow calls `next` on an older state of the same parse during a step, the
-  collector forgets the forest of the outer step, and the outer step makes a second one: two results with one alternative each, instead of one with two.
-  Verified by [`pack-reentrancy.mjs`](probes/pack-reentrancy.mjs). A `Map` from collector to forest, local to `apply` like `entries`, should repair it (not tried).
+- The forests of a step live in `entries`, like the nonterminals. The first version kept the forest in the `collect` record, which old states share, so an arrow that resumed
+  the same state during a step split a forest in two. Both reviewers found this. [`pack-reentrancy.mjs`](probes/pack-reentrancy.mjs) checks it.
 - Two property tests in `src/grammars.test.ts` check it against brute force: the exact set of derivations for non-cyclic grammars, and membership for all grammars.
 
 ## Labels

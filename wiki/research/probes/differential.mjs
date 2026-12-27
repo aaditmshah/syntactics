@@ -15,9 +15,12 @@ const load = (path) =>
   );
 const O = await load("./engine-v1.0.1.mjs");
 const N = await load("../../../src/parsers.js");
+// `Math.imul` matters: a normal product loses its low bits, and then the
+// generator repeats itself after a few hundred grammars.
+const distinct = new Set();
 let seed = +(process.argv[2] ?? 1);
 const rnd = (n) => {
-  seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+  seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff;
   return (seed >> 8) % n;
 };
 // random grammar; reject cyclic ones by computing nullable + unit-reachability
@@ -121,6 +124,7 @@ while (Date.now() - t0 < 11000 && grams < 60000) {
     continue;
   }
   grams++;
+  distinct.add(JSON.stringify(g));
   for (let q = 0; q < 4; q++) {
     let so = run(() => O.begin(build(O, g))),
       sn = run(() => N.begin(build(N, g)));
@@ -173,6 +177,7 @@ while (Date.now() - t0 < 11000 && grams < 60000) {
 }
 console.log({
   seed: process.argv[2] ?? 1,
+  distinct_grammars: distinct.size,
   grams,
   skipped_cyclic: skip,
   states: cmp,
