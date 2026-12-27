@@ -12,15 +12,16 @@ wrong, and explained well enough that anyone can rebuild it.
 - [x] Read every commit, file and test; record the engine's behaviour ([engine notes](../research/engine-notes.md))
 - [x] Save the prompt ([brief](original-brief.md)), CLAUDE.md and project skills
 - [x] Prior art and parsing theory, from abstracts and secondary sources ([prior art](../research/prior-art.md))
-- [ ] Read the two cited papers and the linked articles in full (see "Awaiting access" in the [bibliography](../research/bibliography.md))
+- [x] Read LogicT and the linked articles ([what they say](../research/bibliography.md#cited-by-the-readme))
+- [ ] Read Claessen's paper, the other one that the README cites (cambridge.org is blocked)
 - [x] Research on teaching ([how people learn](../research/how-people-learn.md))
-- [ ] Read _Learnable Programming_
+- [x] Read [_Learnable Programming_](../research/how-people-learn.md#bret-victor-learnable-programming), and add [the machine](../tutorials/course/machine/index.html) to the course
 - [x] The course ([start here](../tutorials/course/README.md))
 - [x] Rivals ([survey](../research/rivals.md), [what to borrow](../research/what-to-borrow.md))
 - [x] Benchmarks
 - [x] Examples: SQL, a programming language, grammar classes, XML, indentation, the C typedef problem
 - [x] Dialectic reviews of [the course](../research/reviews/course-review.md) and [the code](../research/reviews/code-review.md)
-- [ ] A dialectic review of the theory pages, once the sources can be read
+- [ ] A dialectic review of the theory pages against the papers that are still unread
 - [ ] A real beginner takes the course
 - [x] Merge everything into one branch
 
@@ -51,7 +52,8 @@ wrong, and explained well enough that anyone can rebuild it.
 5. **Shorten completion chains** (Leo 1991), so that right recursion is linear.
 6. **Detect cyclic grammars** that don't use `pack`, or at least stop with a clear error.
 7. **Recovery by insertion**, using the labels.
-8. **Trust**: npm provenance, trusted publishing, pinned actions, and turning on private vulnerability reporting on GitHub (owner only). See [enterprise readiness](enterprise-readiness.md).
+8. **Labelled rules**, so that a parse state can be read and shown. The course does it outside the library, in chapter 13.
+9. **Trust**: npm provenance, trusted publishing, pinned actions, and turning on private vulnerability reporting on GitHub (owner only). See [enterprise readiness](enterprise-readiness.md).
 
 ## Principles for choosing
 

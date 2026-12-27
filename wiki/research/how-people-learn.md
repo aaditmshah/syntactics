@@ -5,15 +5,15 @@
 
 ## How far to trust this page
 
-**No source on this page was opened in full.** Page fetching was blocked for every host tried (`diataxis.fr`,
-`creativetech.mat.ucsb.edu`, `core.ac.uk`, `qmro.qmul.ac.uk`), so everything below comes from web-search summaries of abstracts
+**Only one source on this page was opened: [_Learnable Programming_](#bret-victor-learnable-programming).** Page fetching was blocked for the other hosts tried (`diataxis.fr`,
+`creativetech.mat.ucsb.edu`, `core.ac.uk`, `qmro.qmul.ac.uk`), so everything else comes from web-search summaries of abstracts
 and secondary pages, or from memory. Each source has an `Access:` line:
 
-- **read**: opened and read. _No source here has this label yet._
+- **read**: opened and read.
 - **abstract/secondary source**: the claim appeared in a search summary of the abstract, or of a page about the work.
 - **recalled, not verified**: from the author's general knowledge. Check before quoting or relying on it.
 
-Numbers are given only where a search summary reported them. There are no verbatim quotes. URLs are where to check, not
+Numbers are given only where a search summary reported them. The only verbatim quotes are from _Learnable Programming_. URLs are where to check, not
 proof that we checked.
 
 ## The short version
@@ -267,19 +267,34 @@ Our search found no independent studies of the Diátaxis rule. Treat it as exper
 Sources: [Tutorials](https://diataxis.fr/tutorials/), [The difference between a tutorial and how-to
 guide](https://diataxis.fr/tutorials-how-to/). Access: abstract/secondary source.
 
+## Bret Victor: Learnable Programming
+
+<https://worrydream.com/LearnableProgramming/>, 2012. Access: read. It's an essay which argues from principles and demonstrations, and reports no experiment. So it is a designer's argument, and not evidence that people learn more.
+
+Its two premises: programming is "a way of thinking, not a rote skill", and "people understand what they can see". It ends with a checklist. The course and the library, measured against it:
+
+| The learner should be able to…                             | Before we read it                                          | Now                                                                                                                                                                     |
+| ---------------------------------------------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| read the vocabulary: meaning shown in context              | terms explained when they first appear, and a glossary     | the same                                                                                                                                                                |
+| follow the flow: time is visible                           | printed states, one line for each token                    | [the machine](../tutorials/course/machine/index.html): one column for each position, side by side                                                                       |
+| see the state: the data is shown, and hidden state is gone | only counts of waiting reads. Sheets existed on paper only | the machine shows every sheet, who signed, and which sheets are still alive. The engine itself keeps nothing hidden between tokens since entries became local to a step |
+| create by reacting: something is there at once             | copy a snippet into a file, and run it                     | change a grammar or an input, and see the parse at once                                                                                                                 |
+| create by abstracting: concrete first                      | every chapter starts from one failing input                | the same                                                                                                                                                                |
+| find a metaphor to act out                                 | the office, with cards and desks                           | the machine uses its words                                                                                                                                              |
+| take a problem apart, and put parts together               | the purpose of a combinator library                        | the same                                                                                                                                                                |
+
+### Where it disagrees with us
+
+**Playing the machine.** _Thesis:_ the course asks for traces by hand, and studies of novices found that tracing helps (see the section on notional machines). _Antithesis:_ Victor objects to making a person simulate a computer, and wants the computer to show what it does.
+_Synthesis:_ both, in that order. The learner predicts one step, and then looks. The machine therefore covers the next column until it's asked for. The cover can be turned off, because after the first few steps an overview is worth more than another prediction.
+
+**Interactive isn't enough.** Victor says that live coding, as a feature on its own, "misses the point". What he puts first is "to show the data". So the machine doesn't show a tree that grows. It shows what is normally invisible: the sheets, and where each value goes.
+
+**Papert.** Victor urges the reader to read _Mindstorms_, and uses the Logo turtle as we do above: something that the learner can identify with. The clerk in the office is a weaker version. You can act it out, but you don't already know how it moves, as you do with your own body.
+
+**The debt that is left.** Victor's test for a language is whether its state can be seen by those who use it. In the library, a parse state still prints as anonymous functions, unless rules are labelled as in chapter 13. That's an argument for labelled rules in the library itself. It's on the [roadmap](../project/roadmap.md).
+
 ## Awaiting access
-
-### Bret Victor, "Learnable Programming"
-
-<https://worrydream.com/LearnableProgramming/>. **Not read.** The host is blocked by the network policy. The owner named it as the place to
-start, so this is the largest gap in the page. Nothing here summarises it. Once access is granted, check:
-
-- [ ] What does it ask of a programming _environment_, and what of a _language_? Which apply to a text course in a repository?
-- [ ] What does it say about seeing a program's flow and state over time? Compare with our token stepper and trace tables.
-- [ ] What does it say about live or interactive examples? Does it warn against copying their surface only?
-- [ ] What does it say about how learners should start, and about moving from concrete to abstract? Compare with our chapter template.
-- [ ] How does it use Papert, and does that agree with the section above?
-- [ ] Which rules in [course-design.md](course-design.md) does it contradict? Record thesis, antithesis, synthesis.
 
 ### Other pages to open
 

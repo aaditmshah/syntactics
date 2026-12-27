@@ -31,6 +31,7 @@ Other departures:
 - **Rule 7, one drawing.** Every chapter has a trace table, but the columns differ more than planned. Position 0 needs an event table (chapters 5 to 7), and the loop needs a table of turns (chapters 9 and 10).
 - **One picture was added:** an office with cards, desks and sign-up sheets. Its limits are stated where they matter.
 - **Rule 6** is enforced by [`check-prose.mjs`](../tutorials/course/code/check-prose.mjs). It runs every snippet, compares the output, checks that quoted code is in the file, and that all lines of both engines are quoted.
+- **An interactive page was added**, [the machine](../tutorials/course/machine/index.html), after reading [_Learnable Programming_](how-people-learn.md#bret-victor-learnable-programming). It keeps rule 3 (predict, then run), and shows rule 7's one drawing with real data.
 - **The checkpoint** (same trace as v1.0.1 on random grammars) is in `check.mjs`: chapters 7b, 8 and 9 agree on the whole history, and the other neighbours on the results.
 - **No real reader has tried it.** The [open questions](#open-questions) still stand.
 
@@ -439,5 +440,4 @@ const next = (continuations, token) => concat(continuations)(token, empty);
 - Is chapter 7 one chapter or two? It holds the hardest change of model. Watch a real reader before deciding.
 - Is chapter 9 too subtle to come before the stack problem? It could follow chapter 10, but then `tie` and `m` would be learned with the wrong `states`.
 - Chapter 3 has the longest wait before a visible reward. Undo is there to supply one.
-- Revisit rules 3, 7 and 8 once "Learnable Programming" can be read. See
-  [Awaiting access](how-people-learn.md#awaiting-access).
+- Does [the machine](../tutorials/course/machine/index.html) help, or does it replace the thinking? It covers the next column, but nothing stops a reader from uncovering it without a prediction.
