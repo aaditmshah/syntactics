@@ -2,7 +2,7 @@
 
 **You have:** a `fix` that finds every parse, as long as nothing goes wrong. **You will build:** a fresh set of desks for every use of a grammar. **You will be able to:** tell which part of the engine's memory is shared, and by whom.
 
-This chapter is short, and its code is a little dense. In chapter 10 we will find a better way, and throw this one out. You need it because version 1.0.1 of the library works like this.
+The idea of this chapter needs six lines. The library's way of doing it is denser. In chapter 10 we will find a better one, and throw this one out. You need it only to read version 1.0.1 in chapter 9.
 
 ## From memory
 
@@ -71,11 +71,82 @@ Who is to blame, in both cases? Look at where `waiting` lives: `let waiting = nu
 
 But we must be careful. If _every_ visit to a desk led to a new office, we would be back in chapter 4: the second visitor would never see that a search is going on. So: a visitor from **outside** gets new desks. A visitor who comes from **inside** the same search must find the old ones.
 
-How do we tell them apart? By the parsers they hold. The rules are explored with a set of parsers that belong to their own office. Such a set of desks is called a [scope](../../reference/glossary.md#scope).
+How do we tell them apart? By the parsers they hold. Somebody from outside holds what `fix` returned. The rules are explored with a different set of parsers, which belong to their own office.
 
-## Build it
+## Build it, step 1: a whole office
 
-This is the start of `fix` in [`07-scopes.mjs`](code/07-scopes.mjs):
+We already have something that builds an office: the `fix` of chapter 6. Our mistake was to call it only once. So call it again for every visitor from outside. This is [`07-offices.mjs`](code/07-offices.mjs):
+
+<!-- from: code/07-offices.mjs -->
+
+```js
+export const fix = (combinators) => {
+  const plan = {};
+  for (const key of Object.keys(combinators))
+    plan[key] = (continuation, state) =>
+      six.fix(combinators)[key](continuation, state);
+  return plan;
+};
+```
+
+`plan` has no desks. If you come in by `plan.s`, a new office is built, and you go to its desk `s`. From there on, the rules get the parsers that `six.fix` made. They never see `plan`, so they always come back to the same desks.
+
+Both failures are gone:
+
+<!-- run -->
+
+```js
+import { alt, bind, char, fix, map, parse, pure } from "./07-offices.mjs";
+
+let inner = null;
+const grammar = fix({
+  s: () =>
+    alt(
+      char("n"),
+      bind(pure(null), () => {
+        if (inner === null) {
+          inner = [];
+          inner = parse(grammar.s, "n");
+        }
+        return char("m");
+      })
+    )
+});
+console.log("outer", parse(grammar.s, "n"), "inner", inner);
+
+let broken = true;
+const { bs } = fix({
+  bs: ({ bs }) =>
+    alt(
+      map(() => {
+        if (broken) throw new Error("broken");
+        return "";
+      }, pure(null)),
+      map((x, y) => x + y, bs, char("b"))
+    )
+});
+try {
+  parse(bs, "b");
+} catch (error) {
+  console.log(error.message);
+}
+broken = false;
+console.log(parse(bs, "b"));
+```
+
+```text
+outer [ 'n' ] inner [ 'n' ]
+broken
+[ 'b' ]
+```
+
+If this is clear, you have understood the chapter. What follows does the same job in another way.
+
+## Build it, step 2: one desk at a time
+
+Version 1.0.1 doesn't make all the desks at once. It makes each one when somebody first needs it. That saves desks which nobody visits, and it makes the code harder. The results are the same: `check.mjs` compares both versions on random grammars.
+
+A set of parsers, together with the desks that they know, is called a [scope](../../reference/glossary.md#scope). This is the start of `fix` in [`07-scopes.mjs`](code/07-scopes.mjs):
 
 <!-- from: code/07-scopes.mjs -->
 
@@ -112,6 +183,8 @@ What stands in between is chapter 6, with `own.waiting` for `waiting`.
 - `fix` returns a scope in which **every entry is `null`**. That is the floor plan. These entries are never changed, so it stays clean for ever.
 - Come to a desk that is `null`, and you get a new scope. It is a copy of the old one, with one real desk in place of the `null`. Then you go to that desk, in the new scope.
 - `{ ...states }` copies the _entries_, not what is in them. So a desk that was already real is the same desk in both scopes. The visitor from inside finds the right sheet.
+
+Here the picture of the office is too simple: two scopes can share a desk. Think of a scope as a **list of directions**. For every nonterminal, it says either where the desk is, or "none yet".
 
 So `states[key]` can be one of three things. This little table is worth learning:
 
@@ -181,60 +254,9 @@ n 2
 n+n+n 4
 ```
 
-The last line has two more. After each `+`, rule 2 of `e` asks for a `t`. It was explored in scope 1, where `t` is `null`, so each time it gets a new office. That costs a little work, and does no harm.
+The last line has two more. After each `+`, rule 2 of `e` asks for a `t`. It was explored in scope 1, where `t` is `null`, so each time it gets a new scope, with a new desk for `t`. That costs a little work, and does no harm. With step 1, all three numbers would be 1.
 
 </details>
-
-## It works
-
-Both failures are gone:
-
-<!-- run -->
-
-```js
-import { alt, bind, char, fix, map, parse, pure } from "./07-scopes.mjs";
-
-let inner = null;
-const grammar = fix({
-  s: () =>
-    alt(
-      char("n"),
-      bind(pure(null), () => {
-        if (inner === null) {
-          inner = [];
-          inner = parse(grammar.s, "n");
-        }
-        return char("m");
-      })
-    )
-});
-console.log("outer", parse(grammar.s, "n"), "inner", inner);
-
-let broken = true;
-const { bs } = fix({
-  bs: ({ bs }) =>
-    alt(
-      map(() => {
-        if (broken) throw new Error("broken");
-        return "";
-      }, pure(null)),
-      map((x, y) => x + y, bs, char("b"))
-    )
-});
-try {
-  parse(bs, "b");
-} catch (error) {
-  console.log(error.message);
-}
-broken = false;
-console.log(parse(bs, "b"));
-```
-
-```text
-outer [ 'n' ] inner [ 'n' ]
-broken
-[ 'b' ]
-```
 
 ## Exercises
 
@@ -243,7 +265,7 @@ broken
 <details>
 <summary>Solution</summary>
 
-The table is [above](#build-it). A sheet, `{ waiting: [ … ] }`, came in chapter 5, and so did the free desk, `{ waiting: null }`. The floor plan, `null`, is from this chapter.
+The table is [above](#build-it-step-2-one-desk-at-a-time). A sheet, `{ waiting: [ … ] }`, came in chapter 5, and so did the free desk, `{ waiting: null }`. The floor plan, `null`, is from this chapter.
 
 </details>
 
