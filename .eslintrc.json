@@ -1,5 +1,6 @@
 {
   "root": true,
+  "ignorePatterns": ["bench/", "wiki/tutorials/course/machine/"],
   "extends": [
     "ivory/eslint",
     "ivory/eslint-comments",
@@ -63,8 +64,23 @@
       }
     },
     {
+      "files": ["src/examples/**/*.ts"],
+      "rules": {
+        "import/no-relative-parent-imports": "off"
+      }
+    },
+    {
       "files": ["*.test.js", "*.test.ts"],
       "extends": ["ivory/jest"]
+    },
+    {
+      "files": ["grammars.test.ts", "pack.test.ts"],
+      "rules": {
+        "@typescript-eslint/consistent-type-assertions": "off",
+        "@typescript-eslint/no-non-null-assertion": "off",
+        "@typescript-eslint/no-use-before-define": "off",
+        "jest/no-conditional-in-test": "off"
+      }
     }
   ]
 }

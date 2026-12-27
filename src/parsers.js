@@ -19,22 +19,34 @@ const map = (morphism, ...parsers) => {
 
 const alt = (...parsers) => ({ case: "alt", parsers });
 
+const pack = (parser) => ({ case: "pack", parser });
+
 const fail = (error) => ({ case: "fail", error });
 
-const read = (arrow) => ({ case: "read", arrow });
+const read = (arrow, label = null) => ({ case: "read", arrow, label });
 
+// Every nonterminal is one stable object, because `apply` uses its identity to
+// recognize when two threads enter the same nonterminal at the same position.
 const fix = (combinators) => {
-  const states = {};
   const parsers = {};
-  for (const key of Object.keys(combinators)) {
-    states[key] = null;
-    parsers[key] = { case: "fix", key, combinators, states, parsers };
-  }
+  for (const key of Object.keys(combinators))
+    parsers[key] = { case: "fix", key, combinators, parsers };
   return parsers;
 };
 
+// The interpreter is a parser written in continuation-passing style and then
+// defunctionalized: `closure` is the function being called, and `inputs` are its
+// arguments. See wiki/research/engine-notes.md for the version with functions.
+// - `continuation` says what to do with a value.
+// - `morphism` says what to do after this branch, i.e. the next alternative.
+// - `state` accumulates the results and the suspended reads of this position.
 const apply = (application) => {
   let { closure, inputs } = application;
+
+  // The nonterminals entered, and the forests made, during this step, i.e. at this
+  // input position. The former are the closure of an LR item set. It's local to the step. Hence, parse states
+  // are persistent, and an exception thrown by an arrow can't corrupt them.
+  const entries = new Map();
 
   while (closure.case !== "identity") {
     switch (closure.case) {
@@ -50,7 +62,7 @@ const apply = (application) => {
         const { continuation, state, morphism } = inputs;
         closure = parser;
         inputs = {
-          continuation: { case: "compose", arrow, continuation },
+          continuation: { case: "compose", arrow, continuation, label: null },
           state,
           morphism
         };
@@ -100,7 +112,7 @@ const apply = (application) => {
         continue;
       }
       case "read": {
-        const { arrow } = closure;
+        const { arrow, label } = closure;
         const {
           continuation,
           state: { result, continuations },
@@ -111,7 +123,7 @@ const apply = (application) => {
           state: {
             result,
             continuations: {
-              head: { case: "compose", arrow, continuation },
+              head: { case: "compose", arrow, continuation, label },
               tail: continuations
             }
           }
@@ -119,74 +131,68 @@ const apply = (application) => {
         continue;
       }
       case "fix": {
-        const { key, combinators, states: fixStates } = closure;
         const { continuation, state, morphism } = inputs;
-        if (fixStates[key] === null) {
-          const states = {};
-          const parsers = {};
-          for (const name of Object.keys(fixStates)) {
-            states[name] = fixStates[name];
-            parsers[name] = {
-              case: "fix",
-              key: name,
-              combinators,
-              states,
-              parsers
-            };
-          }
-          states[key] = { continuations: null };
-          closure = parsers[key];
+        const entry = entries.get(closure);
+        if (entry === undefined) {
+          const { key, combinators, parsers } = closure;
+          const reduce = {
+            case: "reduce",
+            continuations: { head: continuation, tail: null },
+            entries,
+            values: null
+          };
+          entries.set(closure, reduce);
+          closure = combinators[key](parsers);
+          inputs = { continuation: reduce, state, morphism };
+          continue;
         }
-        const { states, parsers } = closure;
-        const fixState = states[key];
-        const { continuations } = fixState;
-        fixState.continuations = { head: continuation, tail: continuations };
-        if (continuations !== null) {
+        // Somebody already entered this nonterminal at this position. Wait for its
+        // values instead of parsing it again. This is what permits left recursion.
+        entry.continuations = { head: continuation, tail: entry.continuations };
+        closure = morphism;
+        for (let list = entry.values; list !== null; list = list.tail)
+          closure = {
+            case: "resume",
+            continuation,
+            value: list.head,
+            morphism: closure
+          };
+        inputs = { state };
+        continue;
+      }
+      case "reduce": {
+        // Values produced without consuming a token are remembered for the
+        // continuations which are yet to be registered during the same step.
+        if (closure.entries === entries)
+          closure.values = { head: inputs.value, tail: closure.values };
+        closure = { case: "concat", continuations: closure.continuations };
+        continue;
+      }
+      case "pack": {
+        const { parser } = closure;
+        const { continuation, state, morphism } = inputs;
+        const collector = { case: "collect", continuation };
+        closure = parser;
+        inputs = { continuation: collector, state, morphism };
+        continue;
+      }
+      case "collect": {
+        const { continuation } = closure;
+        const { value, state, morphism } = inputs;
+        // All the values of one step are different ways of parsing the same span.
+        // Only the first one continues. The others join its forest, which may
+        // even contain itself. This is a shared packed parse forest.
+        const known = entries.get(closure);
+        if (known !== undefined) {
+          known.alternatives.push(value);
           closure = morphism;
           inputs = { state };
           continue;
         }
-        const rec = { case: "rec", done: false, value: null };
-        closure = combinators[key](parsers);
-        inputs = {
-          continuation: rec,
-          state,
-          morphism: { case: "tie", key, states, rec, morphism }
-        };
-        continue;
-      }
-      case "rec": {
-        if (closure.done) {
-          closure = closure.value;
-          continue;
-        }
-        const { value, state, morphism } = inputs;
-        closure.value = { head: value, tail: closure.value };
-        closure = morphism;
-        inputs = { state };
-        continue;
-      }
-      case "tie": {
-        const { key, states, rec, morphism } = closure;
-        const fixState = states[key];
-        let values = rec.value;
-        const continuation = {
-          case: "concat",
-          continuations: fixState.continuations
-        };
-        rec.done = true;
-        rec.value = continuation;
-        fixState.continuations = null;
-        closure = morphism;
-        while (values !== null) {
-          closure = {
-            case: "resume",
-            continuation,
-            value: values.head,
-            morphism: closure
-          };
-          values = values.tail;
-        }
+        const forest = { alternatives: [value] };
+        entries.set(closure, forest);
+        closure = continuation;
+        inputs = { value: forest, state, morphism };
         continue;
       }
       case "concat": {
@@ -258,4 +264,24 @@ const next = (continuations, value) =>
     inputs: { value, state: empty, morphism: identity }
   });
 
-export { pure, bind, map, alt, fail, read, fix, begin, next };
+// What the suspended reads are waiting for, i.e. the labels given to `read`.
+const expectations = (continuations) => {
+  const labels = new Set();
+  for (let list = continuations; list !== null; list = list.tail)
+    if (list.head.label !== null) labels.add(list.head.label);
+  return [...labels];
+};
+
+export {
+  pure,
+  bind,
+  map,
+  alt,
+  pack,
+  fail,
+  read,
+  fix,
+  begin,
+  next,
+  expectations
+};
