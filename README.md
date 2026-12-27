@@ -390,7 +390,7 @@ session.edit(3, 1, "7"); // replace one token at index 3
 <br/>These are all defined using the functions above.
 
 - `satisfy`, `text`, `oneOf`, `noneOf`, `matching` accept tokens or characters.
-- `optional`, `many`, `fold`, `separatedBy`, `separatedBy1`, `between` build common shapes.
+- `optional`, `many`, `some`, `fold`, `separatedBy`, `separatedBy1`, `between` build common shapes.
 - `operators` builds an expression parser from a table of operators, the loosest level first.
 
 </details>

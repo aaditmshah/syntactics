@@ -1,7 +1,8 @@
 # Friction met while writing the language examples
 
 > Status: found while writing [SQL](../../src/examples/sql/parser.ts) and [a small language](../../src/examples/minilang/parser.ts). Every reproduction was run on 2026-12-27 (Node 22), unless it says otherwise. Times are the best of three in one process on a shared machine, so trust the growth and not the digits.
-> Nothing in the engine, the driver or the combinators was changed.
+> Nothing in the engine, the driver or the combinators was changed while writing this list.
+> **Fixed since**: 2 (`expected`), 4 (string offsets), type guards in `satisfy`, `some` for `many1`, and the type of `separatedBy1`.
 
 What worked without trouble: left recursion everywhere, `(a, b) => a` against `(a)`, joins with late `ON` clauses, `DEFAULT 1 NOT NULL` (two tokens of lookahead in LR), and contextual keywords such as `FIRST`. No engine bug was found.
 

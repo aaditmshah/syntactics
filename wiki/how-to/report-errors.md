@@ -119,4 +119,4 @@ console.log(explain(assignments, "a = b; ="));
 ## Errors inside a token
 
 `tokenize` only says where the bad token starts. To find the bad character, `parse` each rule again from there, and take the rule which reached furthest. Add `""` after the last character: rules made with `matching` reject it, so an unterminated string says what was missing too.
-Beware: `parse` on a string counts **code points**, but `locate` and the tokens count UTF-16 code units. They differ after an emoji. `diagnoseToken` in [source.ts](../../src/examples/source.ts) does the conversion.
+If the input is a string, the index counts UTF-16 code units, which is what `locate` expects. If it's an array of characters, the index counts array items. `diagnoseToken` in [source.ts](../../src/examples/source.ts) parses an array, and so it converts the index.
