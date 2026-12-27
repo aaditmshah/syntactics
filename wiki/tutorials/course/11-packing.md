@@ -416,5 +416,5 @@ As far as the engine goes, we are done: [there is one word left](12-real-parser.
 
 ## Go deeper
 
-- The usual name is _shared packed parse forest_. It comes from work on generalised LR parsing by Tomita (1987, see the [bibliography](../../research/bibliography.md#parsing-foundations)). That the name goes back to him is from memory.
+- The usual name is _shared packed parse forest_. It comes from work on generalised LR parsing by Tomita (1987, see the [bibliography](../../research/bibliography.md#parsing-foundations)). That the name comes from there is from memory.
 - [`src/pack.test.ts`](../../../src/pack.test.ts) has the tests of the library.

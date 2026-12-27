@@ -6,14 +6,14 @@ There are more moving parts from here on. So we don't ask you to invent this fix
 
 ## From memory
 
-1. Somebody comes to a desk where the search is already going on. What does he do?
+1. Somebody comes to a desk where the search is already going on. What happens?
 2. Chapter 5's `fix` has two names, `waiting` and `consumers`. Why?
 3. What does `pure` do with its continuation, and when?
 
 <details>
 <summary>Answers</summary>
 
-1. He puts his card on the sheet, and leaves.
+1. They put their card on the sheet, and leave.
 2. `waiting` is what lies on the desk now, and is cleared. `consumers` is one particular sheet, which the special card remembers.
 3. It calls it, exactly once, at once.
 
@@ -274,7 +274,7 @@ Everything that is changed is changed _before_ the step ends. When the driver ge
 
 ## Where this is still wrong
 
-There is a crack in this design, and we would rather show it than hide it. When the early values are given out, the desk has already been cleared. What if a consumer, on receiving an early value, comes to the _same desk_ again, at the same position? He finds it empty, and starts a second search. With the grammar `A → ε | A A x` that goes on for ever. The library had this flaw until version 1.0.1. You will find the cause in [chapter 10](10-shared-entries.md), and remove it.
+There is a crack in this design, and we would rather show it than hide it. When the early values are given out, the desk has already been cleared. What if a consumer, on receiving an early value, comes to the _same desk_ again, at the same position? It is free, so a second search starts. With the grammar `A → ε | A A x` that goes on for ever. The library had this flaw until version 1.0.1. You will find the cause in [chapter 10](10-shared-entries.md), and remove it.
 
 ## Explain it
 

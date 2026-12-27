@@ -67,7 +67,7 @@ Who is to blame, in both cases? Look at where `waiting` lives: `let waiting = nu
 
 ## The idea: the grammar is only a floor plan
 
-> **The floor plan.** `fix` doesn't build an office any more. It draws the **floor plan** of one. When somebody comes in from the street, he gets an office of his own, with clean desks. Whatever happens in it, nobody else is disturbed.
+> **The floor plan.** `fix` doesn't build an office any more. It draws the **floor plan** of one. Whoever comes in from the street gets an office of their own, with clean desks. Whatever happens in it, nobody else is disturbed.
 
 But we must be careful. If _every_ visit to a desk led to a new office, we would be back in chapter 4: the second visitor would never see that a search is going on. So: a visitor from **outside** gets new desks. A visitor who comes from **inside** the same search must find the old ones.
 
@@ -111,7 +111,7 @@ What stands in between is chapter 6, with `own.waiting` for `waiting`.
 - `states` has one entry for every nonterminal.
 - `fix` returns a scope in which **every entry is `null`**. That is the floor plan. These entries are never changed, so it stays clean for ever.
 - Come to a desk that is `null`, and you get a new scope. It is a copy of the old one, with one real desk in place of the `null`. Then you go to that desk, in the new scope.
-- `{ ...states }` copies the _entries_, not what is in them. So a desk that was already real is the same desk in both scopes. The visitor from inside finds the sheet he should find.
+- `{ ...states }` copies the _entries_, not what is in them. So a desk that was already real is the same desk in both scopes. The visitor from inside finds the right sheet.
 
 So `states[key]` can be one of three things. This little table is worth learning:
 
@@ -125,12 +125,21 @@ So `states[key]` can be one of three things. This little table is worth learning
 
 Take `e → t | e + t` and `t → n | ( e )`, and the input `(n)`. Which scopes are there?
 
-| Moment                                | Visitor holds parsers of | He goes to  | Scopes afterwards                      |
+| Moment                                | Visitor holds parsers of | Goes to     | Scopes afterwards                      |
 | ------------------------------------- | ------------------------ | ----------- | -------------------------------------- |
 | `begin(e)`                            | the floor plan           | `e`: `null` | scope 1: `e` is desk E1, `t` is `null` |
 | Rule 1 of `e` needs a `t`             | scope 1                  | `t`: `null` | scope 2: `e` is **E1**, `t` is desk T1 |
 | Rule 2 of `e` needs an `e`            | scope 1                  | E1: busy    | no new one. It signs                   |
 | After `(`, rule 2 of `t` needs an `e` | scope 2                  | E1: free    | no new one. It starts a search at E1   |
+
+Here are the three sets of entries. An arrow leads to a desk. Two arrows to E1 mean that both scopes use the _same_ desk:
+
+```
+floor plan      scope 1            scope 2
+
+e: null         e: ──▶ desk E1 ◀── :e
+t: null         t: null            t: ──▶ desk T1
+```
 
 **Your turn.** Continue the last row. The rules of `e` are explored after the `(`. Which parsers do they hold? Do they need a new scope for `t`?
 
@@ -238,7 +247,7 @@ The table is [above](#build-it). A sheet, `{ waiting: [ … ] }`, came in chapte
 
 </details>
 
-**Core.** A colleague says: "You don't need scopes. Use `try { … } finally { waiting = null; }` in chapter 6." Is she right?
+**Core.** A colleague says: "You don't need scopes. Use `try { … } finally { waiting = null; }` in chapter 6." Is that right?
 
 <details>
 <summary>Solution</summary>

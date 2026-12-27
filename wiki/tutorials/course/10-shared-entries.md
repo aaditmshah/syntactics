@@ -99,13 +99,13 @@ What do the three have in common? Think for a minute before you go on.
 
 ## The idea: leave the sheet out until the next token
 
-In all three, **the sheet is taken away at the wrong moment**. We took it away when the _exploration_ was over. But the second visitor asks for the same thing, at the same position. He should get the same answer. The right moment is when the _position_ is over.
+In all three, **the sheet is taken away at the wrong moment**. We took it away when the _exploration_ was over. But the second visitor asks for the same thing, at the same position. So the answer should be the same. The right moment is when the _position_ is over.
 
 Why did we clear it so early? Because of the early values. Who signs after they were given out will miss them. That was the reason for `rec` and `tie`. There is another way:
 
 > **The display.** Give a value to everybody who has signed so far, at once. And put a copy of it on **display**, on the desk. Who comes later signs the sheet, takes a copy of everything on display, and has missed nothing. When the loudspeaker calls the next token, all sheets and displays are cleared away together.
 
-Does everybody get everything, exactly once? Take one visitor and one value. Either he comes first, and then he is on the sheet when the value is given out. Or the value comes first, and then it is on display when he signs. One of the two is true, and never both.
+Does everybody get everything, exactly once? Take one visitor and one value. Either the visitor comes first, and is on the sheet when the value is given out. Or the value comes first, and is on display when the visitor signs. One of the two is true, and never both.
 
 It doesn't matter any more when the sheet is final. Nobody has to wait for that moment. So there is no knot to tie.
 
@@ -150,7 +150,27 @@ What is the key of the map? The parser itself. So a nonterminal must be one and 
  };
 ```
 
-No `states`, no floor plan, no `null`.
+No `states`, no floor plan, no `null`. The library has a comment above it, which you can now read:
+
+<!-- from: ../../../src/parsers.js -->
+
+```js
+// Every nonterminal is one stable object, because `apply` uses its identity to
+// recognize when two threads enter the same nonterminal at the same position.
+```
+
+There is another comment above `apply`. It is chapter 9 in six lines:
+
+<!-- from: ../../../src/parsers.js -->
+
+```js
+// The interpreter is a parser written in continuation-passing style and then
+// defunctionalized: `closure` is the function being called, and `inputs` are its
+// arguments. See wiki/research/engine-notes.md for the version with functions.
+// - `continuation` says what to do with a value.
+// - `morphism` says what to do after this branch, i.e. the next alternative.
+// - `state` accumulates the results and the suspended reads of this position.
+```
 
 ### `case "fix"`
 
@@ -223,7 +243,7 @@ This condition also makes old states safe. After its own step, an entry is never
 
 ### What is gone
 
-`rec`, `tie`, the scopes, and the changing of a record that was already handed out as something else. We needed them to close the sheet early. Nothing else in the loop has changed, apart from two additions which we ignore for now. `pack` and `collect` are [chapter 11](11-packing.md). The word `label` in `read`, `bind` and `compose` is [chapter 12](12-real-parser.md).
+`rec`, `tie`, the scopes, and the changing of a record that was already handed out as something else. We needed them to close the sheet early. Nothing else in the loop has changed, apart from two additions which we ignore for now. `pack` and `collect` are [chapter 11](11-packing.md). The word `label` in `read` and `bind` is [chapter 12](12-real-parser.md).
 
 ## Trace it
 

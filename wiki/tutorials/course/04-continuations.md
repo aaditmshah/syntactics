@@ -50,7 +50,7 @@ console.log(bind.count);
 
 </details>
 
-Think of it as post. A worker finds a value. He gives it to his boss, `bind`, who gives it to _her_ boss, another `bind`, and so on up to the top. Then the instructions come all the way down again. This happens for every token.
+Think of it as post. A worker finds a value, and gives it to the boss, a `bind`. That boss gives it to the next boss, another `bind`, and so on up to the top. Then the instructions come all the way down again. This happens for every token.
 
 What if the worker knew from the start where the value must go?
 
@@ -92,7 +92,7 @@ Read `(sum) => double(sum, …)` aloud: "_when you have the sum_, double it, and
 
 In our picture:
 
-> **The card.** Every worker in the office now carries a **card**. It says what to do with a value when he has one. He doesn't report to a boss. He reads his card.
+> **The card.** Every worker in the office now carries a **card**. It says what to do with a value, once there is one. Nobody reports to a boss any more. They read their card.
 
 You have seen continuations before, under the name "callback". One difference matters: a callback often runs _later_. Most of our continuations run at once. Only a `read` keeps its card until later.
 
@@ -138,6 +138,32 @@ Go through the four functions slowly:
 - `read(accept)` cannot do anything yet. It leaves a function behind that remembers the card. When the token comes, `accept` says which parser to use, and _that_ parser gets the card.
 - `bind(parser, arrow)` is the star. It runs `parser`, with a new card: "when you have a value, ask `arrow` for the next parser, and give it my own card."
 
+If the order of the calls makes your head spin, replace each call by its body, on paper. Call the outermost card C0, and let `f` and `g` be the two arrows in `ab`:
+
+```
+ab(C0)
+  is  bind(char("a"), f)(C0)
+  is  char("a")(C1)                 where C1 = (value) => f(value)(C0)
+  is  a process with one read, which holds C1.   Stop. We need a token.
+
+the token "a" comes
+  so  pure("a")(C1)
+  is  C1("a")
+  is  f("a")(C0)                    now x is "a"
+  is  bind(char("b"), g)(C0)
+  is  char("b")(C2)                 where C2 = (value) => g(value)(C0)
+  is  a process with one read, which holds C2.   Stop again.
+
+the token "b" comes
+  so  pure("b")(C2)
+  is  C2("b")
+  is  g("b")(C0)                    now y is "b"
+  is  pure("ab")(C0)
+  is  C0("ab")                      a result
+```
+
+Do this once with your own pen. It is worth more than reading the page twice.
+
 Compare this `bind` with the one of chapter 3. It doesn't look at values or reads. It doesn't rebuild anything. It writes one card, and it is out of the way for ever.
 
 ## Build it, step 2: one tray for everybody
@@ -146,7 +172,7 @@ We still need `alt`. In chapter 3 it made one process from several, copying thei
 
 Here is a cheaper way. Pass one collection from hand to hand. Everybody adds what they have, and passes it on:
 
-> **The tray.** At every position there is one **tray**. It goes round the office. A worker who has found a result puts it on the tray. A worker who waits for a token puts his card on it. When it has been everywhere, the driver takes it.
+> **The tray.** At every position there is one **tray**. It goes round the office. A worker who has found a result puts it on the tray. A worker who waits for a token puts the card on it. When it has been everywhere, the driver takes it.
 
 We call the tray the [state](../../reference/glossary.md#state). Every parser receives it, and returns it with something added. So do continuations:
 

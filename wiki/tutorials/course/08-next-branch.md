@@ -423,7 +423,7 @@ start     results [], reads waiting 1
 after a   results [], errors ["b"], reads waiting 0
 ```
 
-One, for `b`. It ran first. Then came `stop`, and it never passed the tray on, so `a` had no turn. Whoever holds the note has the future of all the other branches in his hands. The library never does this: the note is always followed, whether a branch found something, failed, or waits.
+One, for `b`. It ran first. Then came `stop`, and it never passed the tray on, so `a` had no turn. Whoever holds the note decides the future of all the other branches. The library never does this: the note is always followed, whether a branch found something, failed, or waits.
 
 </details>
 

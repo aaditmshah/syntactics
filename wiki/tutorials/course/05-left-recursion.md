@@ -130,7 +130,7 @@ Piece by piece:
 2. If there is a sheet, sign it: `waiting.push(continuation)`. Return the tray as it was. That is the end of the infinite loop.
 3. Otherwise we are the first. Make a sheet with our own card on it, and put it on the desk.
 4. Explore the rules: `combinators[key](parsers)`. They get a special card. It says: **"give this value to everybody on the sheet."** `reduce` passes the tray from one consumer to the next.
-5. The exploration is over: every branch has found a value, or failed, or is waiting for a token. Take the sheet off the desk, so that the next visitor starts a new search. He will come at a later position, and a list which starts _there_ is a different list.
+5. The exploration is over: every branch has found a value, or failed, or is waiting for a token. Take the sheet off the desk, so that the next visitor starts a new search. That will be at a later position, and a list which starts _there_ is a different list.
 
 There are two names for the sheet, and that is on purpose. `waiting` is what lies on the desk now. `consumers` is this particular sheet. The special card remembers `consumers`, so it works for ever, even after the desk has been cleared.
 
@@ -147,6 +147,8 @@ Take `list → 1 | list , 1`. Here is all that happens at position 0, before any
 | Exploration over. The desk is cleared, the sheet is remembered | C0, C1          | `1`           |
 
 C1 says: "when you have a list, read `,` and `1`, make a pair, and **give that to the whole sheet**." Of course it says that: a pair made by rule 2 is a list.
+
+Where is C1 in the code? `fix` runs the rules with the special card, `(value, later) => consumers.reduce(…)`. Rule 2 is a `map`, and `map` is made of `bind`s. The first `bind` writes a new card, "then go on with `,`", and _with that card_ it comes to the desk. That is C1. The chain of cards behind it ends at the special card.
 
 Then the tokens come:
 
@@ -343,4 +345,4 @@ The order of the rules should not matter, and here it does. Our engine has lost 
 
 ## Go deeper
 
-- Mark Johnson published this idea in 1995: a list of continuations for every nonterminal at every position. See [prior art](../../research/prior-art.md#the-mechanism-of-fix), which also says how his method differs from ours.
+- Mark Johnson published this idea in 1995: a list of continuations for every nonterminal at every position. See [prior art](../../research/prior-art.md#the-mechanism-of-fix), which also says how that method differs from ours.
