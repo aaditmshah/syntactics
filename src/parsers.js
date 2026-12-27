@@ -19,6 +19,8 @@ const map = (morphism, ...parsers) => {
 
 const alt = (...parsers) => ({ case: "alt", parsers });
 
+const pack = (parser) => ({ case: "pack", parser });
+
 const fail = (error) => ({ case: "fail", error });
 
 const read = (arrow, label = null) => ({ case: "read", arrow, label });
@@ -166,6 +168,41 @@ const apply = (application) => {
         closure = { case: "concat", continuations: closure.continuations };
         continue;
       }
+      case "pack": {
+        const { parser } = closure;
+        const { continuation, state, morphism } = inputs;
+        closure = parser;
+        inputs = {
+          continuation: {
+            case: "collect",
+            continuation,
+            entries: null,
+            forest: null
+          },
+          state,
+          morphism
+        };
+        continue;
+      }
+      case "collect": {
+        const collector = closure;
+        const { value, state, morphism } = inputs;
+        // All the values of one step are different ways of parsing the same span.
+        // Only the first one continues. The others join its forest, which may
+        // even contain itself. This is a shared packed parse forest.
+        if (collector.entries === entries) {
+          collector.forest.alternatives.push(value);
+          closure = morphism;
+          inputs = { state };
+          continue;
+        }
+        const forest = { alternatives: [value] };
+        collector.entries = entries;
+        collector.forest = forest;
+        closure = collector.continuation;
+        inputs = { value: forest, state, morphism };
+        continue;
+      }
       case "concat": {
         let { continuations } = closure;
         const { value, state, morphism } = inputs;
@@ -243,4 +280,16 @@ const expectations = (continuations) => {
   return [...labels];
 };
 
-export { pure, bind, map, alt, fail, read, fix, begin, next, expectations };
+export {
+  pure,
+  bind,
+  map,
+  alt,
+  pack,
+  fail,
+  read,
+  fix,
+  begin,
+  next,
+  expectations
+};

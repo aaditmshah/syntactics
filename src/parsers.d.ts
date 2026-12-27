@@ -125,6 +125,14 @@ declare const map: MapFunction;
 
 declare const alt: <T, E, A>(...parsers: Parser<T, E, A>[]) => Parser<T, E, A>;
 
+declare interface Forest<out A> {
+  alternatives: A[];
+}
+
+declare const pack: <T, E, A>(
+  parser: Parser<T, E, A>
+) => Parser<T, E, Forest<A>>;
+
 declare const fail: <T, E, A>(error: E) => Parser<T, E, A>;
 
 declare const read: <T, E, A>(
@@ -153,6 +161,19 @@ export type {
   ParseState,
   Parser,
   Parsers,
-  Combinators
+  Combinators,
+  Forest
 };
-export { pure, bind, map, alt, fail, read, fix, begin, next, expectations };
+export {
+  pure,
+  bind,
+  map,
+  alt,
+  pack,
+  fail,
+  read,
+  fix,
+  begin,
+  next,
+  expectations
+};
