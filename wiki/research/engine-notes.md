@@ -122,4 +122,20 @@ position whoever asks. See [prior art](prior-art.md).
 **Evidence.** The differential test found no mismatch in about 687,000 parse states (four seeds). A brute-force oracle that shares no code with the engine runs in
 `src/grammars.test.ts`. The _order_ of ambiguous results can differ from v1.0.1; the set does not.
 
-**Still open.** Cyclic grammars diverge. Ambiguous results are enumerated, so highly ambiguous grammars are exponential. Completion chains are not shortened (Leo 1991).
+**Still open.** Completion chains are not shortened (Leo 1991). Without `pack`, cyclic grammars diverge and ambiguous results are enumerated.
+
+## `pack`: a shared packed parse forest
+
+`pack(p)` gives `p` a `collect` continuation. Since a nonterminal's body runs **once per position**, that continuation stands for one nonterminal at one start.
+Two values reaching it in the same step therefore cover the same span. The first creates a `forest` and continues with it. The rest are pushed into that
+forest and stop there. This wasn't possible in v1.0.1, where siblings ran the body again with a different continuation.
+
+- Every (nonterminal, start, end) continues at most once. So `S → S S | a` is polynomial: 25, 50, 100, 200 tokens took 12, 36, 173, 1,009 ms (one run), always with one result.
+- Cyclic grammars terminate: the second arrival is the forest itself, which becomes one of its own alternatives.
+- The price: the first arrival continues _before_ the alternatives are complete. A `map` or `bind` that looks inside a forest sees a partial list. So `pack` is safe when functions only store
+  the forest, which is the applicative style.
+- Two property tests in `src/grammars.test.ts` check it against brute force: the exact set of derivations for non-cyclic grammars, and membership for all grammars.
+
+## Labels
+
+`read(arrow, label)` copies its label to the suspended continuation. `expectations(continuations)` collects them, so what could come next is known _before_ a token arrives.
