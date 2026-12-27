@@ -7,40 +7,27 @@ import * as four from "./04-continuations.mjs";
 import * as five from "./05-left-recursion.mjs";
 import * as six from "./06-empty-values.mjs";
 import * as seven from "./07-scopes.mjs";
+import * as errors from "./07b-errors.mjs";
 import * as eight from "./08-next-branch.mjs";
 import * as nine from "./09-defunctionalized.mjs";
 import * as ten from "./10-shared-entries.mjs";
+import { checkProse } from "./check-prose.mjs";
+import { array, complete } from "./helpers.mjs";
+import { rule, token as tokenOf, tracker } from "./13-items.mjs";
 
 const check = (name, body) => {
-  body();
-  console.log(`ok - ${name}`);
+  const count = body();
+  console.log(`ok - ${name}${count === undefined ? "" : ` (${count})`}`);
 };
 
-// Chapters 8 to 10 have linked lists and no `char` or `parse`. Add them.
-const array = (list) => (list === null ? [] : [list.head, ...array(list.tail)]);
-const complete = (engine) => ({
-  ...engine,
-  char: (expected) =>
-    engine.read((received) =>
-      received === expected ? engine.pure(received) : engine.fail(expected)
-    ),
-  parse: (parser, input) => {
-    let state = engine.begin(parser);
-    for (const token of input) {
-      if (state.continuations === null) return [];
-      state = engine.next(state.continuations, token);
-    }
-    return state.result.success ? array(state.result.values) : [];
-  }
-});
-
 const engines = {
-  5: five,
-  6: six,
-  7: seven,
-  8: complete(eight),
-  9: complete(nine),
-  10: complete(ten)
+  "5": five,
+  "6": six,
+  "7": seven,
+  "7b": complete(errors),
+  "8": complete(eight),
+  "9": complete(nine),
+  "10": complete(ten)
 };
 
 check("1: finds every way of reading a beginning of the input", () => {
@@ -100,7 +87,7 @@ check("5: loses an empty value which arrives before a consumer", () => {
   assert.deepEqual(five.parse(bs(five, true), "bb"), ["bb"]);
 });
 
-for (const name of [6, 7, 8, 9, 10])
+for (const name of [6, 7, "7b", 8, 9, 10])
   check(`${name}: keeps empty values in either order`, () => {
     const engine = engines[name];
     assert.deepEqual(engine.parse(bs(engine, false), "bb"), ["bb"]);
@@ -129,7 +116,7 @@ check("6: a grammar which has thrown once is broken for ever", () => {
   assert.deepEqual(six.parse(s, "b"), []);
 });
 
-for (const name of [7, 8, 9, 10])
+for (const name of [7, "7b", 8, 9, 10])
   check(`${name}: a grammar which has thrown once can be used again`, () => {
     const engine = engines[name];
     const { control, s } = brittle(engine);
@@ -183,3 +170,211 @@ check("9: siblings double the threads, and 10: they're shared", () => {
     [2, 2, 2, 2]
   );
 });
+
+// Random grammars. Every rule goes through `map`, which counts. Hence, a parse
+// which would never end throws instead.
+const random = (seed) => {
+  let state = seed;
+  return (limit) => {
+    state = (Math.imul(state, 1_103_515_245) + 12_345) >>> 0;
+    return (state >>> 16) % limit;
+  };
+};
+
+const names = ["s", "t", "u"];
+
+const randomGrammar = (pick) =>
+  Object.fromEntries(
+    names.map((name) => [
+      name,
+      Array.from({ length: 1 + pick(3) }, () =>
+        Array.from({ length: pick(4) }, () => [..."ab", ...names][pick(5)])
+      )
+    ])
+  );
+
+const build = ({ alt, char, fix, map }, grammar, budget) =>
+  fix(
+    Object.fromEntries(
+      names.map((name) => [
+        name,
+        (parsers) => {
+          budget.spend();
+          return alt(
+            ...grammar[name].map((body, index) =>
+              map((...values) => {
+                budget.spend();
+                return `${name}${index}(${values.join("")})`;
+              }, ...body.map((symbol) => parsers[symbol] ?? char(symbol)))
+            )
+          );
+        }
+      ])
+    )
+  ).s;
+
+const inputs = [""];
+for (const input of inputs)
+  if (input.length < 4) inputs.push(`${input}a`, `${input}b`);
+
+// Everything which can be observed at every position, or null if it's too much.
+const history = (engine, grammar, input, view) => {
+  let left = 400;
+  const budget = {
+    spend: () => {
+      left -= 1;
+      if (left < 0) throw new RangeError("budget");
+    }
+  };
+  try {
+    let state = engine.begin(build(engine, grammar, budget));
+    const states = [view(state)];
+    for (const token of input) {
+      const waiting = state.reads ?? state.continuations;
+      if (waiting === null || waiting.length === 0) break;
+      state = engine.next(waiting, token);
+      states.push(view(state));
+    }
+    return states;
+  } catch (error) {
+    if (error instanceof RangeError) return null;
+    throw error;
+  }
+};
+
+const values = (state) =>
+  state.values ?? (state.result.success ? array(state.result.values) : []);
+
+const everything = ({ result, continuations }) => ({
+  result,
+  waiting: array(continuations).length
+});
+
+const compare = (first, second, view) => {
+  const pick = random(2026);
+  let compared = 0;
+  for (let i = 0; i < 200; i += 1) {
+    const grammar = randomGrammar(pick);
+    for (const input of inputs) {
+      const expected = history(engines[first], grammar, input, view);
+      const actual = history(engines[second], grammar, input, view);
+      if (expected === null || actual === null) continue;
+      assert.deepEqual(actual, expected, JSON.stringify({ grammar, input }));
+      compared += 1;
+    }
+  }
+  assert.ok(compared > 4000);
+  return compared;
+};
+
+check("6 and 7: the same results for random grammars", () => {
+  return compare(6, 7, values);
+});
+
+check("7 and 7b: the same results, in another order", () => {
+  return compare(7, "7b", (state) => values(state).sort());
+});
+
+for (const [first, second] of [
+  ["7b", 8],
+  [8, 9]
+])
+  check(`${first} and ${second}: the same history, in the same order`, () => {
+    return compare(first, second, everything);
+  });
+
+check("9 and 10: the same results, possibly in another order", () => {
+  return compare(9, 10, (state) => values(state).sort());
+});
+
+// A textbook LR(0) parser for the grammar of chapter 13. It needs no lookahead,
+// because the only state with a choice is the one which accepts.
+const productions = [
+  ["E", ["T"]],
+  ["E", ["E", "+", "T"]],
+  ["T", ["n"]],
+  ["T", ["(", "E", ")"]]
+];
+
+const closure = (kernel) => {
+  const items = [...kernel];
+  for (const [index, dot] of items) {
+    const symbol = productions[index][1][dot];
+    for (const [other, [name]] of productions.entries())
+      if (name === symbol && !items.some(([i, d]) => i === other && d === 0))
+        items.push([other, 0]);
+  }
+  return items;
+};
+
+const goto = (items, symbol) =>
+  closure(
+    items
+      .filter(([index, dot]) => productions[index][1][dot] === symbol)
+      .map(([index, dot]) => [index, dot + 1])
+  );
+
+const complete0 = ([index, dot]) => dot === productions[index][1].length;
+
+const print = ([index, dot]) => {
+  const [name, body] = productions[index];
+  return [`${name} →`, ...body.slice(0, dot), "•", ...body.slice(dot)].join(
+    " "
+  );
+};
+
+const textbook = (stack, symbol) => {
+  let states = [...stack, goto(stack.at(-1), symbol)];
+  for (;;) {
+    const done = states.at(-1).find(complete0);
+    if (done === undefined) return states;
+    const [name, body] = productions[done[0]];
+    states = states.slice(0, -body.length);
+    states.push(goto(states.at(-1), name));
+  }
+};
+
+check("13: the items of a step are the items of an LR(0) state", () => {
+  const { alt, begin, fix, next } = ten;
+  const first = (value) => value;
+  const { e } = fix({
+    e: ({ e, t }) =>
+      alt(
+        rule("E", "T", first, t),
+        rule("E", "E + T", first, e, tokenOf("+"), t)
+      ),
+    t: ({ e }) =>
+      alt(
+        rule("T", "n", first, tokenOf("n")),
+        rule("T", "( E )", first, tokenOf("("), e, tokenOf(")"))
+      )
+  });
+  let compared = 0;
+  const explore = (input) => {
+    let state = begin(e);
+    let stack = [
+      closure([
+        [0, 0],
+        [1, 0]
+      ])
+    ];
+    const track = tracker();
+    track(state, 0);
+    for (const [index, symbol] of [...input].entries()) {
+      state = next(state.continuations, symbol);
+      if (state.continuations === null) return;
+      stack = textbook(stack, symbol);
+      const [{ position, items }] = track(state, index + 1);
+      assert.equal(position, index + 1);
+      assert.deepEqual([...items].sort(), stack.at(-1).map(print).sort());
+    }
+    compared += 1;
+    if (input.length < 7)
+      for (const symbol of "n+()") explore(`${input}${symbol}`);
+  };
+  explore("");
+  assert.ok(compared > 100);
+  return compared;
+});
+
+await checkProse();
