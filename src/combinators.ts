@@ -98,7 +98,8 @@ type Level<T, E, A> =
 
 /**
  * Builds an expression parser from operators, the loosest level first. Every
- * level becomes one nonterminal of an unambiguous grammar.
+ * level becomes one nonterminal. The grammar is ambiguous only if the operators
+ * are, e.g. if the same operator is in two levels.
  */
 const operators = <T, E, A>(
   atom: Parser<T, E, A>,

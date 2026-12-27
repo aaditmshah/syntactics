@@ -106,8 +106,8 @@ Points 2 (non-cyclic divergence), 4 and 8 have one cause: the consumer list was 
 - Any later entry in the same step: join the list, and be handed the empty values already produced (`values`).
 - `reduce` receives a value: remember it if still in the same step, then pass it to all consumers.
 
-There are no scopes to clone, no `rec`/`tie` and no patching: a nonterminal's identity is its one parser object. When the step ends, the map
-is dropped and the entries can never change again, so states are persistent even after an exception.
+There are no scopes to clone, no `rec`/`tie` and no patching: a nonterminal's identity is its one parser object. When the step ends, nothing
+adds to the map and the entries can never change again, so states are persistent even after an exception.
 
 This is Johnson's (1995) memoised continuation-passing recogniser, applied per position, and it is closer to a true LR closure: a nonterminal is expanded once per
 position whoever asks. See [prior art](prior-art.md).

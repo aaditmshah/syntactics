@@ -58,7 +58,7 @@ describe("createSession", () => {
     const edits = fc.array(
       fc.record({
         start: fc.integer({ min: -1, max: 14 }),
-        deleteCount: fc.integer({ min: 0, max: 5 }),
+        deleteCount: fc.integer({ min: -2, max: 5 }),
         inserted: fc.constantFrom("", "[", "]", "1,", ",2", "3", "[1,2,3]")
       })
     );
@@ -81,6 +81,14 @@ describe("createSession", () => {
     const session = createSession(list);
     expect(session.edit(0, 0, "[1]")).toMatchObject({ success: true });
   });
+
+  it.each([0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY])(
+    "should reject the interval %d",
+    (interval) => {
+      expect.assertions(1);
+      expect(() => createSession(list, interval)).toThrow(RangeError);
+    }
+  );
 });
 
 describe("utf8Character", () => {

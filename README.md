@@ -23,7 +23,7 @@ Syntactics is a monadic bottom-up parser combinator library.
 - Facilitates modular and piecewise construction of [recursive ascent parsers](https://en.wikipedia.org/wiki/Recursive_ascent_parser).
 - Enables parsing non-deterministic and ambiguous [context-free languages](https://en.wikipedia.org/wiki/Context-free_language).
 - Allows parsing all context-free languages using the applicative interface. Cyclic grammars, in which a nonterminal can derive itself, require `pack`.
-- Packs the results of ambiguous grammars into a forest, so that parsing them takes polynomial time.
+- Can pack the results of an ambiguous grammar into a forest using `pack`, so that parsing it takes polynomial time.
 - Allows parsing [context-sensitive languages](https://en.wikipedia.org/wiki/Context-sensitive_language) using the monadic interface.
 - Provides stack-safe composition and recursion using hand-optimized code.
 - Produces partial parser results and supports parsing streams [incrementally](https://en.wikipedia.org/wiki/Online_algorithm).
@@ -39,6 +39,8 @@ See the [roadmap](./wiki/project/roadmap.md).
 - [JSON parser](https://github.com/aaditmshah/syntactics/blob/main/src/json.ts)
 
 ## API Reference
+
+The examples leave out type annotations. In TypeScript, give `fix` its type arguments, e.g. `fix<string, string, { digits: string }>`, and annotate the token of `read`.
 
 <details>
 <summary><strong>Type <code>Parser&lt;T, E, A&gt;</code></strong></summary>
@@ -145,7 +147,7 @@ const declaration = map(makeDeclaration, identifier, text("="), expression);
 <details>
 <summary><strong>Function <code>alt</code></strong></summary>
 
-<br/>Combines multiple parsers non-deterministically. The resultant parser executes the input parsers in parallel and without backtracking. The order of the input parsers doesn't matter. It can also return multiple results for ambiguous grammars.
+<br/>Combines multiple parsers non-deterministically. The resultant parser executes the input parsers in parallel and without backtracking. The order of the input parsers only affects the order of the results and the errors. It can also return multiple results for ambiguous grammars.
 
 **Type Declaration**
 
@@ -374,6 +376,8 @@ const session = createSession(list);
 session.edit(0, 0, "[1,2]"); // parse the whole document
 session.edit(3, 1, "7"); // replace one token at index 3
 ```
+
+Positions count tokens. Hence, a character such as 😀 counts once, unlike in the outcome of `parse` for a string. The optional second argument of `createSession` is the number of tokens between checkpoints, which must be a positive integer.
 
 </details>
 

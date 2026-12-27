@@ -40,6 +40,7 @@ wrong, and explained well enough that anyone can rebuild it.
 
 ## Next, in order
 
+0. **Make `collect` immutable**, so that a re-entrant arrow can't split a forest. The fix is in the [code review](../research/reviews/code-review.md); the course quotes the engine, so change both.
 1. **Expected tokens.** Label a `read`, so that errors and completions can be listed _before_ a wrong token arrives.
 2. **Pack ambiguity.** Merge values which complete the same nonterminal over the same span. Turns exponential enumeration into polynomial work.
 3. **Shorten completion chains** (Leo 1991), so that right recursion is linear.
